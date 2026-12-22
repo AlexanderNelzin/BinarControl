@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="horizontal"
+    android:paddingBottom="20dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="20dp"
+    android:layout_marginEnd="20dp">
+    <TextView
+        android:gravity="center"
+        android:id="@+id/text2"
+        android:visibility="visible"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="23 Ноября"
+        style="@style/controlListData"/>
+    <ImageView
+        android:layout_gravity="center_vertical"
+        android:id="@+id/img"
+        android:layout_width="25dp"
+        android:layout_height="25dp"
+        android:src="0x7f080228"
+        android:layout_marginEnd="20dp"/>
+    <TextView
+        android:layout_gravity="center_vertical"
+        android:id="@+id/text1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="0dp"
+        android:text="This is Title"
+        android:layout_weight="1"
+        style="@style/STORY_TEXT_COLOR"/>
+    <LinearLayout
+        android:layout_gravity="center"
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="12dp">
+        <TextView
+            android:gravity="right"
+            android:layout_gravity="right"
+            android:id="@+id/text_time"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="12:30"
+            android:layout_weight="5"
+            style="@style/STORY_TEXT_COLOR"/>
+    </LinearLayout>
+</LinearLayout>

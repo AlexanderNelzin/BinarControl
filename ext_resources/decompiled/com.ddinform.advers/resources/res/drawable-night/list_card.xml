@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:height="832dp"
+    android:width="428dp"
+    android:viewportWidth="428"
+    android:viewportHeight="832">
+    <path
+        android:fillColor="@drawable/_list_card__0_res_0x7f080030"
+        android:pathData="M20,7L408,7A20,20 0,0 1,428 27L428,812A20,20 0,0 1,408 832L20,832A20,20 0,0 1,0 812L0,27A20,20 0,0 1,20 7z"/>
+</vector>

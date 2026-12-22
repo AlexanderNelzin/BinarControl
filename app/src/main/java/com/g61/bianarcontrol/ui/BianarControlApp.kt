@@ -1,0 +1,274 @@
+package com.g61.bianarcontrol.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.g61.bianarcontrol.data.SharedPreferencesDeviceCredentialsStore
+import com.g61.bianarcontrol.ui.screens.control.ControlActions
+import com.g61.bianarcontrol.ui.screens.control.ControlScreen
+import com.g61.bianarcontrol.ui.screens.settings.SettingsActions
+import com.g61.bianarcontrol.ui.screens.settings.SettingsScreen
+import com.g61.bianarcontrol.ui.state.AppTab
+import com.g61.bianarcontrol.ui.theme.BianarControlTheme
+import com.g61.bianarcontrol.ui.theme.CardBackground
+import com.g61.bianarcontrol.ui.theme.CardBorder
+import com.g61.bianarcontrol.ui.theme.HeatingOrange
+import com.g61.bianarcontrol.ui.theme.HeatingOrangeSoft
+import com.g61.bianarcontrol.ui.theme.PumpBlue
+import com.g61.bianarcontrol.ui.theme.PumpBlueSoft
+import com.g61.bianarcontrol.ui.theme.TextPrimary
+import com.g61.bianarcontrol.ui.theme.TextSecondary
+
+@Composable
+fun BianarControlApp(viewModel: BianarControlViewModel = persistentViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.demoMessage) {
+        state.demoMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.consumeDemoMessage()
+        }
+    }
+
+    BianarControlTheme {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = {
+                BianarTopBar(
+                    selectedTab = state.selectedTab,
+                    selectedSim = state.control.selectedSim,
+                    isHeaterRunning = state.control.isHeaterRunning,
+                    onCall = viewModel::toggleHeaterByCall,
+                )
+            },
+            bottomBar = {
+                BianarNavigationBar(
+                    selectedTab = state.selectedTab,
+                    onTabSelected = viewModel::selectTab,
+                )
+            },
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = CardBackground,
+                        contentColor = TextPrimary,
+                        actionColor = HeatingOrange,
+                    )
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) { innerPadding ->
+            when (state.selectedTab) {
+                AppTab.CONTROL -> ControlScreen(
+                    state = state.control,
+                    actions = ControlActions(
+                        onDurationSelected = viewModel::selectDuration,
+                        onTemperatureSelected = viewModel::selectTemperature,
+                        onStart = viewModel::startHeater,
+                        onStop = viewModel::stopHeater,
+                        onStatus = viewModel::requestStatus,
+                        onPump = viewModel::startPump,
+                        onCallStart = viewModel::startHeaterByCall,
+                        onCallStop = viewModel::stopHeaterByCall,
+                    ),
+                    modifier = Modifier.padding(innerPadding),
+                )
+
+                AppTab.SETTINGS -> SettingsScreen(
+                    state = state.settings,
+                    actions = SettingsActions(
+                        onDeviceIdChanged = viewModel::updateDeviceId,
+                        onSessionTokenChanged = viewModel::updateSessionToken,
+                        onPhoneChanged = viewModel::updateModemPhone,
+                        onSimSelected = viewModel::selectSim,
+                        onBoilerTemperatureChanged = viewModel::updateBoilerTargetTemperature,
+                        onReheaterModeSelected = viewModel::selectReheaterMode,
+                        onReheaterThresholdChanged = viewModel::updateReheaterThreshold,
+                        onReadBoiler = viewModel::readBoilerSettings,
+                        onWriteBoiler = viewModel::writeBoilerSettings,
+                        onScheduleEnabledChanged = viewModel::setScheduleEnabled,
+                        onScheduleTimeChanged = viewModel::updateScheduleTime,
+                        onScheduleDurationSelected = viewModel::selectScheduleDuration,
+                        onScheduleDayToggled = viewModel::toggleScheduleDay,
+                        onPing = viewModel::pingModem,
+                    ),
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun persistentViewModel(): BianarControlViewModel {
+    val context = LocalContext.current.applicationContext
+    return viewModel(
+        factory = viewModelFactory {
+            initializer {
+                BianarControlViewModel(SharedPreferencesDeviceCredentialsStore(context))
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BianarTopBar(
+    selectedTab: AppTab,
+    selectedSim: Int,
+    isHeaterRunning: Boolean,
+    onCall: () -> Unit,
+) {
+    TopAppBar(
+        title = {
+            Column {
+                Text(
+                    text = if (selectedTab == AppTab.CONTROL) {
+                        "Golf 8 • Бинар 5S"
+                    } else {
+                        "Настройки"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                )
+                Text(
+                    text = "Адверс-4G · демонстрация",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextSecondary,
+                )
+            }
+        },
+        actions = {
+            if (selectedTab == AppTab.CONTROL) {
+                Surface(
+                    shape = CircleShape,
+                    color = PumpBlueSoft,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SimCard,
+                            contentDescription = null,
+                            tint = PumpBlue,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "SIM $selectedSim",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = PumpBlue,
+                        )
+                    }
+                }
+                IconButton(onClick = onCall) {
+                    Surface(
+                        shape = CircleShape,
+                        color = HeatingOrangeSoft,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Call,
+                            contentDescription = if (isHeaterRunning) {
+                                "Остановить котёл звонком"
+                            } else {
+                                "Запустить котёл звонком"
+                            },
+                            tint = HeatingOrange,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+                }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = TextPrimary,
+        ),
+    )
+}
+
+@Composable
+private fun BianarNavigationBar(
+    selectedTab: AppTab,
+    onTabSelected: (AppTab) -> Unit,
+) {
+    Column {
+        HorizontalDivider(color = CardBorder)
+        NavigationBar(
+            containerColor = CardBackground,
+            tonalElevation = 0.dp,
+        ) {
+            NavigationBarItem(
+                selected = selectedTab == AppTab.CONTROL,
+                onClick = { onTabSelected(AppTab.CONTROL) },
+                modifier = Modifier.testTag("control_tab"),
+                icon = {
+                    Icon(Icons.Rounded.Thermostat, contentDescription = null)
+                },
+                label = { Text("Управление") },
+                colors = navigationItemColors(),
+            )
+            NavigationBarItem(
+                selected = selectedTab == AppTab.SETTINGS,
+                onClick = { onTabSelected(AppTab.SETTINGS) },
+                modifier = Modifier.testTag("settings_tab"),
+                icon = {
+                    Icon(Icons.Rounded.Settings, contentDescription = null)
+                },
+                label = { Text("Настройки") },
+                colors = navigationItemColors(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun navigationItemColors() = NavigationBarItemDefaults.colors(
+    selectedIconColor = HeatingOrange,
+    selectedTextColor = HeatingOrange,
+    indicatorColor = HeatingOrangeSoft,
+    unselectedIconColor = TextSecondary,
+    unselectedTextColor = TextSecondary,
+)

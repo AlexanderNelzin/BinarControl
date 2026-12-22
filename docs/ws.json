@@ -1,0 +1,32 @@
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:21.007187", "Stage": "ready", "Command": "received", "State": {"Temp_in": -6, "Voltage": 122}, "Stage_time": "2026-12-22 10:11:47.508282"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:33.948336", "State": {"Temp_in": -6, "Voltage": 123}}}
+{"Response":{"Command":"start_circulation"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:47.988671", "Command": "received", "State": {"Temp_in": -6, "Voltage": 123}}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:50.072024", "Stage": "circulation", "Stage_time": "2026-12-22 13:41:50.074005"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"IsOnline": "True"}}
+{"Response": {"IsOnline": "True"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:42:07.867382", "State": {"Voltage": 121}}}
+{"Response":{"Command":"stop"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:43:02.925541", "Command": "received"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:43:03.844437", "Stage": "ready"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"IsOnline": "True"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:43:10.870627", "State": {"Temp_in": 4, "Voltage": 122}}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:21.007187", "Stage": "ready", "Command": "received", "State": {"Temp_in": -6, "Voltage": 122}, "Stage_time": "2026-12-22 10:11:47.508282"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:33.948336", "State": {"Temp_in": -6, "Voltage": 123}}}
+{"Response":{"Command":"start_circulation"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:47.988671", "Command": "received", "State": {"Temp_in": -6, "Voltage": 123}}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:41:50.072024", "Stage": "circulation", "Stage_time": "2026-12-22 13:41:50.074005"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"IsOnline": "True"}}
+{"Response": {"IsOnline": "True"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-e": "OK"}, "Response": {"Last_activity": "2026-12-22 13:43:03.844437", "Stage": "ready"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"IsOnline": "True"}}
+{"Response": {"IsOnline": "True"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:43:10.870627", "State": {"Temp_in": 4, "Voltage": 122}}}{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:43:29.308595", "Command": "received"}}
+{"Data": {"Code": 200, "Message": "OK"}, "Response": {"Last_activity": "2026-12-22 13:43:29.788720", "Stage": "circulation", "Stage_time": "2026-12-22 13:43:29.790216"}}
