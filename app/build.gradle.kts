@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.g61.bianarcontrol"
+    namespace = "com.g61.binarcontrol"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.g61.bianarcontrol"
+        applicationId = "com.g61.binarcontrol"
         minSdk = 28
         targetSdk = 37
         versionCode = 1
@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.okhttp)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
@@ -55,6 +56,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

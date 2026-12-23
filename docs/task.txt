@@ -1,5 +1,5 @@
 Objective
-- Проанализировать декомпилированное оригинальное приложение «Бинар» (com.ddinform.advers) и задокументировать его сетевой API, авторизацию и WebSocket-протокол в docs/API.md для будущей интеграции в Android-приложение BianarControl (Kotlin + Compose).
+- Проанализировать декомпилированное оригинальное приложение «Бинар» (com.ddinform.advers) и задокументировать его сетевой API, авторизацию и WebSocket-протокол в docs/API.md для будущей интеграции в Android-приложение BinarControl (Kotlin + Compose).
 Requirements
 - Задокументировать эндпоинты, авторизацию/привязку, извлечение токенов и структуру запросов/заголовков.
 - Удалить legacy-код Eco (не нужен).
@@ -30,8 +30,8 @@ Relevant Files
 - docs/API.md: полная документация API/авторизации/WS + подтверждённый контракт.
 - docs/ws.json: сырой лог WS-сессии (подтверждение протокола).
 - ext_resources/decompiled/com.ddinform.advers/sources/com/ddinform/advers/server/: декомпилированный сетевой код (HelperHttp, URL, DragonflyServer, WebSocketManager и др.).
-- app/src/main/java/com/g61/bianarcontrol/ui/state/AppUiState.kt: UI-модель (ControlUiState/SettingsUiState/InteractionLogEntry).
-- app/src/main/java/com/g61/bianarcontrol/ui/BianarControlViewModel.kt: демо-ViewModel.
+- app/src/main/java/com/g61/binarcontrol/ui/state/AppUiState.kt: UI-модель (ControlUiState/SettingsUiState/InteractionLogEntry).
+- app/src/main/java/com/g61/binarcontrol/ui/BinarControlViewModel.kt: демо-ViewModel.
 Important Context
 - Базовый URL: https://rds2.advers.ru; WebSocket: wss://rds2.advers.ru/socket/heaters/state/.
 - Эндпоинты: HEAD_TOKEN /api/auth/token/, HEAD_SESSION /api/auth/modem_session/, ONLINE /api/auth/is_online/, HEATER_INFO /api/heaters/info/, HEATER_PATCH /api/heaters/edit/, SETTINGS /api/settings/, TIMERS /api/timers/, PHONES /api/parameters/phones/, EVENT_HISTORY, GRAPH /api/heaters/vt_graphs/, VEHICLES, MODEM_VERSIONS, FIRMWARES, ANNOTATIONS, DRAGONFLY_UPDATE.

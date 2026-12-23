@@ -1,0 +1,127 @@
+package com.g61.binarcontrol
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class BinarControlAppTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun controlScreen_hidesTelemetryUntilServerStateArrives() {
+        composeRule.onNodeWithText("Golf 8 • Бинар 5S").assertIsDisplayed()
+        composeRule.onNodeWithTag("heater_toggle").performScrollTo().performClick()
+
+        composeRule.onAllNodesWithText("РАБОТАЕТ").assertCountEquals(0)
+    }
+
+    @Test
+    fun voiceCall_addsDtmfInteractionAndButtonsHaveNoServiceCommands() {
+        composeRule.onNodeWithTag("control_list").performScrollToNode(hasText("Обновить статус"))
+        composeRule.onNodeWithText("Обновить статус").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Статус  *4#").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Помпа  *2#").assertCountEquals(0)
+
+        composeRule.onNodeWithTag("control_list").performScrollToNode(hasText("Старт звонком"))
+        composeRule.onNodeWithText("Старт звонком").performClick()
+
+        composeRule.onAllNodesWithText("РАБОТАЕТ").assertCountEquals(0)
+        composeRule.onNodeWithTag("control_list")
+            .performScrollToNode(hasText("[номер скрыт],,1"))
+        composeRule.onAllNodesWithText("Запуск котла").assertCountEquals(1)
+        composeRule.onAllNodesWithText("[номер скрыт],,1").assertCountEquals(1)
+        composeRule.onAllNodesWithText("Звонок · запуск").assertCountEquals(0)
+    }
+
+    @Test
+    fun settingsScreenShowsSettingsAndTimersHaveTheirOwnTab() {
+        composeRule.onNodeWithTag("settings_tab").performClick()
+
+        composeRule.onNodeWithText("Id модема").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Укажите Id модема. Session-токен приложение получит и обновит автоматически.",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Session-токен (Pairing)").assertCountEquals(0)
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasText("Номер SIM-карты модема"))
+        composeRule.onNodeWithText("Номер SIM-карты модема").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Управление и SMS"))
+        composeRule.onNodeWithText("Экономия SMS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("incoming_sms_counter").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("remaining_sms_input").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Параметры котла"))
+        composeRule.onNodeWithText("Параметры котла").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("timers_tab").performClick()
+        composeRule.onNodeWithText("Автозапуск").assertIsDisplayed()
+        composeRule.onNodeWithText("Таймеры модема").assertIsDisplayed()
+        composeRule.onNodeWithText("Демо · получение данных не подключено").assertIsDisplayed()
+        composeRule.onNodeWithText("Данные таймеров модема не загружены").assertIsDisplayed()
+    }
+
+    @Test
+    fun smsPackageFieldsAppearOnlyWhenSmsEconomyIsEnabled() {
+        composeRule.onNodeWithTag("settings_tab").performClick()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Экономия SMS"))
+        val smsEconomySwitch = composeRule.onNodeWithTag("sms_economy_setting")
+        if (smsEconomySwitch.fetchSemanticsNode().config[SemanticsProperties.ToggleableState] == ToggleableState.On) {
+            smsEconomySwitch.performClick()
+        }
+        composeRule.onAllNodesWithTag("sms_package_size_input").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("sms_reset_day_input").assertCountEquals(0)
+
+        smsEconomySwitch.performScrollTo().performTouchInput { click() }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("sms_package_size_input").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("sms_package_size_input").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Размер SMS-пакета").assertIsDisplayed()
+        composeRule.onNodeWithTag("sms_reset_day_input").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("День ежемесячного сброса").assertIsDisplayed()
+    }
+
+    @Test
+    fun recirculationButton_visibilityFollowsSettingInBoilerParameters() {
+        composeRule.onNodeWithTag("settings_tab").performClick()
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasText("Параметры котла"))
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasText("Кнопка рециркуляции"))
+        val recirculationSwitch = composeRule.onNodeWithTag("recirculation_setting")
+        if (recirculationSwitch.fetchSemanticsNode().config[SemanticsProperties.ToggleableState] == ToggleableState.Off) {
+            recirculationSwitch.performClick()
+        }
+        composeRule.onNodeWithTag("control_tab").performClick()
+        composeRule.onNodeWithTag("recirculation_button").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("settings_tab").performClick()
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasText("Параметры котла"))
+        composeRule.onNodeWithTag("settings_list")
+            .performScrollToNode(hasText("Кнопка рециркуляции"))
+        composeRule.onNodeWithTag("recirculation_setting").performClick()
+
+        composeRule.onNodeWithTag("control_tab").performClick()
+
+        composeRule.onAllNodesWithTag("recirculation_button").assertCountEquals(0)
+        composeRule.onNodeWithTag("heater_toggle").performScrollTo().assertIsDisplayed()
+    }
+}

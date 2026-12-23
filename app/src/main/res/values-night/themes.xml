@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.BianarControl" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.BinarControl" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">@color/graphite</item>
         <item name="android:statusBarColor">@color/graphite</item>

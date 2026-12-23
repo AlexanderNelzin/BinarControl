@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BianarControl"
+rootProject.name = "BinarControl"
 include(":app")
