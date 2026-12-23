@@ -129,7 +129,7 @@ fun ControlScreen(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = if (state.isStartViaSms) "Запуск через SMS" else "По настройкам котла",
+                            text = if (state.isStartViaSms) "Запуск через SMS" else "По умолчанию",
                             style = MaterialTheme.typography.labelMedium,
                             color = TextSecondary,
                         )

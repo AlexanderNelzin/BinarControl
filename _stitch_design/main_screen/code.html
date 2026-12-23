@@ -145,7 +145,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </header>
 
     <!-- Scrollable Main Content (with bottom clearance for sticky Control Dock + NavBar) -->
-    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-36">
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-28">
 
       <!-- 1. Detailed Hero Telemetry Card -->
       <section id="hero-status-card" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" aria-label="Статус модема Адверс-4G — нажмите для обновления" class="bg-surface-container border border-outline-variant rounded-card p-gutter-md flex flex-col gap-gutter-sm hover:bg-surface-container-high transition-colors duration-state-change ease-state-change cursor-pointer">
@@ -230,7 +230,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             Параметры запуска
           </h2>
           <span id="route-hint" class="font-label text-label-sm text-on-surface-variant shrink-0" data-design-text-token="label-sm">
-            По настройкам котла
+            По умолчанию
           </span>
         </div>
 
@@ -287,7 +287,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             Взаимодействия
           </h2>
           <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
-            Последние 8
+            Последние 100
           </span>
         </div>
 
@@ -376,26 +376,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
-      <!-- Bottom NavigationBar -->
-      <nav aria-label="Основная навигация" class="border-t border-outline-variant px-gutter-lg py-gutter-xs grid grid-cols-3 gap-gutter-sm bg-surface-container-low">
-        <a href="#control" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-primary">
-          <span class="px-gutter-lg py-gutter-xs rounded-full bg-primary-container inline-flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">device_thermostat</span>
-          </span>
+      <!-- Bottom NavigationBar (Compact Horizontal Segmented Bar) -->
+      <nav aria-label="Основная навигация" class="border-t border-outline-variant px-page-margin py-gutter-xs grid grid-cols-3 gap-gutter-xs bg-surface-container-low">
+        <a href="#control" aria-current="page" class="h-10 px-gutter-xs rounded-pill bg-primary-container border border-primary/30 text-on-primary-container inline-flex items-center justify-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">device_thermostat</span>
           <span class="font-label text-label-sm" data-design-text-token="label-sm">Управление</span>
         </a>
 
-        <a href="#timers" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
-          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
-          </span>
+        <a href="#timers" class="h-10 px-gutter-xs rounded-pill text-on-surface-variant hover:bg-surface-container hover:text-on-surface inline-flex items-center justify-center gap-gutter-xs transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">schedule</span>
           <span class="font-label text-label-sm" data-design-text-token="label-sm">Таймеры</span>
         </a>
 
-        <a href="#settings" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
-          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
-          </span>
+        <a href="#settings" class="h-10 px-gutter-xs rounded-pill text-on-surface-variant hover:bg-surface-container hover:text-on-surface inline-flex items-center justify-center gap-gutter-xs transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">settings</span>
           <span class="font-label text-label-sm" data-design-text-token="label-sm">Настройки</span>
         </a>
       </nav>
@@ -429,7 +423,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           channelIcon.textContent = 'wifi';
           channelBadge.setAttribute('aria-label', 'Канал связи: Интернет');
           channelBadge.setAttribute('title', 'Канал связи: Интернет');
-          routeHint.textContent = 'По настройкам котла';
+          routeHint.textContent = 'По умолчанию';
         } else {
           channelIcon.textContent = 'sms';
           channelBadge.setAttribute('aria-label', 'Канал связи: SMS');

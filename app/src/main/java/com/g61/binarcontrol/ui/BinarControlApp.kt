@@ -6,16 +6,22 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.LinkOff
@@ -25,14 +31,12 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -49,6 +53,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -435,54 +441,90 @@ private fun BinarNavigationBar(
     selectedTab: AppTab,
     onTabSelected: (AppTab) -> Unit,
 ) {
-    Column {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF12161D))
+            .navigationBarsPadding(),
+    ) {
         HorizontalDivider(color = CardBorder)
-        NavigationBar(
-            containerColor = CardBackground,
-            tonalElevation = 0.dp,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            NavigationBarItem(
+            BinarNavigationItem(
+                modifier = Modifier.weight(1f),
                 selected = selectedTab == AppTab.CONTROL,
                 onClick = { onTabSelected(AppTab.CONTROL) },
-                modifier = Modifier.testTag("control_tab"),
-                icon = {
-                    Icon(Icons.Rounded.Thermostat, contentDescription = null)
-                },
-                label = { Text("Управление") },
-                colors = navigationItemColors(),
+                icon = Icons.Rounded.Thermostat,
+                label = "Управление",
+                testTag = "control_tab",
             )
-            NavigationBarItem(
+            BinarNavigationItem(
+                modifier = Modifier.weight(1f),
                 selected = selectedTab == AppTab.TIMERS,
                 onClick = { onTabSelected(AppTab.TIMERS) },
-                modifier = Modifier.testTag("timers_tab"),
-                icon = {
-                    Icon(Icons.Rounded.Schedule, contentDescription = null)
-                },
-                label = { Text("Таймеры") },
-                colors = navigationItemColors(),
+                icon = Icons.Rounded.Schedule,
+                label = "Таймеры",
+                testTag = "timers_tab",
             )
-            NavigationBarItem(
+            BinarNavigationItem(
+                modifier = Modifier.weight(1f),
                 selected = selectedTab == AppTab.SETTINGS,
                 onClick = { onTabSelected(AppTab.SETTINGS) },
-                modifier = Modifier.testTag("settings_tab"),
-                icon = {
-                    Icon(Icons.Rounded.Settings, contentDescription = null)
-                },
-                label = { Text("Настройки") },
-                colors = navigationItemColors(),
+                icon = Icons.Rounded.Settings,
+                label = "Настройки",
+                testTag = "settings_tab",
             )
         }
     }
 }
 
 @Composable
-private fun navigationItemColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = HeatingOrange,
-    selectedTextColor = HeatingOrange,
-    indicatorColor = HeatingOrangeSoft,
-    unselectedIconColor = TextSecondary,
-    unselectedTextColor = TextSecondary,
-)
+private fun BinarNavigationItem(
+    modifier: Modifier,
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String,
+    testTag: String,
+) {
+    Surface(
+        modifier = modifier
+            .height(40.dp)
+            .testTag(testTag)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        border = if (selected) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+        } else {
+            null
+        },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else TextSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else TextSecondary,
+            )
+        }
+    }
+}
 
 @Preview(
     name = "Управление · полный экран",

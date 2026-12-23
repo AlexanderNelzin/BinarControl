@@ -43,7 +43,7 @@ fun InteractionLogCard(
     modifier: Modifier = Modifier,
 ) {
     BinarCard(modifier = modifier) {
-        SectionHeading(title = "Взаимодействия", trailing = "Последние 8")
+        SectionHeading(title = "Взаимодействия", trailing = "Последние 100")
         Spacer(modifier = Modifier.size(12.dp))
         if (entries.isEmpty()) {
             Text(
@@ -52,7 +52,7 @@ fun InteractionLogCard(
                 color = TextSecondary,
             )
         } else {
-            entries.take(8).forEachIndexed { index, entry ->
+            entries.take(100).forEachIndexed { index, entry ->
                 if (index > 0) Spacer(modifier = Modifier.size(12.dp))
                 InteractionLogRow(entry = entry)
             }
@@ -94,19 +94,28 @@ private fun InteractionLogRow(entry: InteractionLogEntry) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = entry.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontFamily = if (entry.channel == InteractionChannel.SMS &&
-                        entry.direction == InteractionDirection.OUTGOING
-                    ) {
-                        FontFamily.Monospace
-                    } else {
-                        FontFamily.Default
-                    },
-                    color = TextPrimary,
+                Row(
                     modifier = Modifier.weight(1f),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = entry.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontFamily = if (entry.channel == InteractionChannel.SMS &&
+                            entry.direction == InteractionDirection.OUTGOING
+                        ) {
+                            FontFamily.Monospace
+                        } else {
+                            FontFamily.Default
+                        },
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (entry.isDemo) {
+                        DemoBadge()
+                    }
+                }
                 Text(
                     text = entry.time,
                     style = MaterialTheme.typography.labelMedium,
@@ -127,20 +136,22 @@ private fun InteractionLogRow(entry: InteractionLogEntry) {
                         color = TextSecondary,
                         modifier = Modifier.weight(1f),
                     )
-                    if (entry.isDemo) {
-                        Text(
-                            text = "Демо",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
-                            modifier = Modifier
-                                .background(CardBorder, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 5.dp, vertical = 2.dp),
-                        )
-                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DemoBadge() {
+    Text(
+        text = "Демо",
+        style = MaterialTheme.typography.labelSmall,
+        color = TextSecondary,
+        modifier = Modifier
+            .background(CardBorder, RoundedCornerShape(4.dp))
+            .padding(horizontal = 5.dp, vertical = 2.dp),
+    )
 }
 
 private fun InteractionLogEntry.icon(): ImageVector = when (channel) {
