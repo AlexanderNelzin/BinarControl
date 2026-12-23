@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,17 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.BatteryFull
-import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -182,7 +179,6 @@ fun ControlScreen(
         }
         QuickControlDock(
             state = state,
-            settings = settings,
             actions = actions,
             showRecirculationButton = showRecirculationButton,
         )
@@ -496,7 +492,6 @@ private fun InfoLine(
 @Composable
 private fun QuickControlDock(
     state: ControlUiState,
-    settings: SettingsUiState,
     actions: ControlActions,
     showRecirculationButton: Boolean,
 ) {
@@ -505,46 +500,18 @@ private fun QuickControlDock(
             .fillMaxWidth()
             .background(Graphite)
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = "Канал связи",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (settings.smsEconomyEnabled && settings.remainingSms.isNotBlank()) {
-                    Surface(shape = CircleShape, color = CardBackground) {
-                        Text(
-                            text = "${settings.remainingSms} SMS",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                            ),
-                            color = TextSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                        )
-                    }
-                }
-                ChannelBadge(
-                    channel = if (state.isStartViaSms) CommunicationChannel.SMS
-                    else state.communicationChannel,
-                    deliveryPending = state.isSmsDeliveryPending,
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (showRecirculationButton) {
                 Button(
                     onClick = actions.onRecirculation,
                     enabled = state.canControl && !state.isCommandPending && !state.isConnecting,
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .height(44.dp)
                         .testTag("recirculation_button"),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -554,14 +521,15 @@ private fun QuickControlDock(
                         disabledContentColor = PumpBlue.copy(alpha = 0.5f),
                     ),
                     border = BorderStroke(1.dp, PumpBlue.copy(alpha = 0.4f)),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 ) {
-                    Icon(Icons.Rounded.Air, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Air, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = state.recirculationRemainingSeconds
                             ?.let { "Помпа ${formatRemainingTime(it)}" }
                             ?: "Помпа",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 }
             }
@@ -572,19 +540,20 @@ private fun QuickControlDock(
                     else state.canControl || state.isStartViaSms,
                 modifier = Modifier
                     .weight(1f)
-                    .height(56.dp)
+                    .height(44.dp)
                     .testTag("heater_toggle"),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (state.isHeaterRunning) ErrorRed else HeatingOrange,
                     contentColor = if (state.isHeaterRunning) Color.White else Graphite,
                 ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
             ) {
                 Icon(
                     imageVector = if (state.isHeaterRunning) Icons.Rounded.Stop
                     else Icons.Rounded.LocalFireDepartment,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -594,51 +563,9 @@ private fun QuickControlDock(
                         state.isHeaterRunning -> "Стоп"
                         else -> "Запуск"
                     },
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ChannelBadge(
-    channel: CommunicationChannel,
-    deliveryPending: Boolean,
-) {
-    val color = when (channel) {
-        CommunicationChannel.INTERNET -> PumpBlue
-        CommunicationChannel.SMS -> WarningYellow
-        CommunicationChannel.CALL -> HeatingOrange
-        CommunicationChannel.OFFLINE -> ErrorRed
-    }
-    val icon = when (channel) {
-        CommunicationChannel.INTERNET -> Icons.Rounded.Wifi
-        CommunicationChannel.SMS -> Icons.Rounded.Sms
-        CommunicationChannel.CALL -> Icons.Rounded.Call
-        CommunicationChannel.OFFLINE -> Icons.Rounded.LinkOff
-    }
-    Surface(
-        shape = CircleShape,
-        color = color.copy(alpha = 0.12f),
-        modifier = Modifier.testTag("channel_indicator"),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = "Текущий канал: ${channel.label}",
-                tint = color,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = if (deliveryPending) "SMS · доставка…" else channel.label,
-                style = MaterialTheme.typography.labelMedium,
-                color = color,
-            )
         }
     }
 }

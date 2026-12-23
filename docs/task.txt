@@ -1,5 +1,5 @@
 Objective
-- Проанализировать декомпилированное оригинальное приложение «Бинар» (com.ddinform.advers) и задокументировать его сетевой API, авторизацию и WebSocket-протокол в docs/API.md для будущей интеграции в Android-приложение BinarControl (Kotlin + Compose).
+- Собрать и задокументировать сетевой API, авторизацию и WebSocket-протокол сервиса Адверс в docs/API.md для интеграции с Android-приложением BinarControl (Kotlin + Compose).
 Requirements
 - Задокументировать эндпоинты, авторизацию/привязку, извлечение токенов и структуру запросов/заголовков.
 - Удалить legacy-код Eco (не нужен).
@@ -7,36 +7,33 @@ Requirements
 - Зафиксировать подтверждённый WS-контракт в docs/API.md.
 - UI-каркас приложения — только демо-логика (реальные SMS/звонки/сеть не реализованы).
 Decisions
-- Retrofit отсутствует; используется Volley + okhttp3 (только WebSocket) + java.net.URLConnection (legacy Eco, удалён из доки).
-- Два токена: session (HELPER_HTTP_TOKEN_SESSION, суффикс DRAGONFLY в logcat) и BLE (HELPER_HTTP_TOKEN_BLE); для Dragonfly-модема во всех REST используется session-токен.
-- Команды (start/stop/circulation) идут по WebSocket, аутентификация по Id (FK модема = SELECTED_DEVICE), не по Pairing-токену.
+- HTTP- и WebSocket-запросы Binar Control выполняются через OkHttp.
+- Для REST используется session-токен; BLE, если он поддерживается устройством, требует отдельного механизма авторизации.
+- Команды (start/stop/circulation) идут по WebSocket, аутентификация выполняется по Id привязанного модема, не по Pairing-токену.
 - Id ≠ серийник из коробки (ModemSN); серийник нужен только на шаге 1 привязки.
 Work State
 Completed
-- Создан и наполнен docs/API.md (эндпоинты, заголовки, авторизация, JSON-структуры, хранение токенов, извлечение через logcat).
+- Создан и наполнен docs/API.md (эндпоинты, заголовки, авторизация, JSON-структуры и хранение токенов).
 - Удалён весь legacy-Eco контент из docs/API.md.
 - Даны curl для проверки токена и команды websocat/wscat для WS.
 - Реально проверены команды: start_circulation → Stage:"circulation", stop → Stage:"ready"; Temp_in вырос −6→+4 °C.
 - В docs/API.md добавлен раздел «WebSocket: подтверждено на практике» с форматом сообщений, полями Response, маппингом на UI.
 Active
-- (none)
+- Нет.
 Blocked
-- Извлечение Id без root: приложение не debuggable, allowBackup="false"; в захваченном логе {"Id":…} отсутствует (отправляется до записи лога или заголовком рукопожатия).
+- Нет.
 Next Move
-1. При необходимости — глянуть в HelperHttp.java, логируется ли Id в logcat (для извлечения без root).
+1. При необходимости — уточнить формат передачи Id при установлении WebSocket-соединения.
 2. При переходе к реальной интеграции — писать WebSocket-клиент под подтверждённый контракт (State.Voltage/10, State.Temp_in, Stage).
 3. (Опционально) обновить UI-модель ControlUiState под реальные поля состояния.
 Relevant Files
 - docs/API.md: полная документация API/авторизации/WS + подтверждённый контракт.
 - docs/ws.json: сырой лог WS-сессии (подтверждение протокола).
-- ext_resources/decompiled/com.ddinform.advers/sources/com/ddinform/advers/server/: декомпилированный сетевой код (HelperHttp, URL, DragonflyServer, WebSocketManager и др.).
 - app/src/main/java/com/g61/binarcontrol/ui/state/AppUiState.kt: UI-модель (ControlUiState/SettingsUiState/InteractionLogEntry).
 - app/src/main/java/com/g61/binarcontrol/ui/BinarControlViewModel.kt: демо-ViewModel.
 Important Context
 - Базовый URL: https://rds2.advers.ru; WebSocket: wss://rds2.advers.ru/socket/heaters/state/.
 - Эндпоинты: HEAD_TOKEN /api/auth/token/, HEAD_SESSION /api/auth/modem_session/, ONLINE /api/auth/is_online/, HEATER_INFO /api/heaters/info/, HEATER_PATCH /api/heaters/edit/, SETTINGS /api/settings/, TIMERS /api/timers/, PHONES /api/parameters/phones/, EVENT_HISTORY, GRAPH /api/heaters/vt_graphs/, VEHICLES, MODEM_VERSIONS, FIRMWARES, ANNOTATIONS, DRAGONFLY_UPDATE.
-- Авторизация (3 HEAD): ModemSN → Id+Token; Id → session Token; HeaterSN/Version/VersionBLE → BLE Token. Данные шлют Pairing: <token>. 401=повторная авторизация, 409=не найдено.
-- Утечка токена: adb logcat -s HelperHttp | grep "PAIRING TOKEN".
+- Авторизация REST: session-токен получается по Id модема и передаётся в `Pairing`. `401` требует повторной авторизации, `409` означает, что устройство не найдено.
 - WS команды: start_heater, stop, start_circulation, get_setpoints, get_settings, received. Стадии: blocking, circulation, ready, stop, unknown, wait, work.
 - State.Voltage в десятых вольта (122 = 12.2 В); State.Temp_in в °C.
-- Изменения в docs/API.md не закоммичены (проект не является git-репозиторием).

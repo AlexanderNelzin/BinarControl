@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,10 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,6 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -67,15 +76,21 @@ import com.g61.binarcontrol.ui.screens.settings.SettingsScreen
 import com.g61.binarcontrol.ui.screens.timers.TimersScreen
 import com.g61.binarcontrol.ui.components.LocalScheduleActions
 import com.g61.binarcontrol.ui.state.AppTab
+import com.g61.binarcontrol.ui.state.CommunicationChannel
+import com.g61.binarcontrol.ui.state.ControlUiState
+import com.g61.binarcontrol.ui.state.SettingsUiState
 import com.g61.binarcontrol.ui.theme.BinarControlTheme
+import com.g61.binarcontrol.ui.theme.BatteryGreen
 import com.g61.binarcontrol.ui.theme.CardBackground
 import com.g61.binarcontrol.ui.theme.CardBorder
+import com.g61.binarcontrol.ui.theme.ErrorRed
 import com.g61.binarcontrol.ui.theme.HeatingOrange
 import com.g61.binarcontrol.ui.theme.HeatingOrangeSoft
 import com.g61.binarcontrol.ui.theme.PumpBlue
 import com.g61.binarcontrol.ui.theme.PumpBlueSoft
 import com.g61.binarcontrol.ui.theme.TextPrimary
 import com.g61.binarcontrol.ui.theme.TextSecondary
+import com.g61.binarcontrol.ui.theme.WarningYellow
 
 @Composable
 fun BinarControlApp(viewModel: BinarControlViewModel = persistentViewModel()) {
@@ -145,6 +160,13 @@ fun BinarControlApp(viewModel: BinarControlViewModel = persistentViewModel()) {
                     selectedSim = state.settings.selectedSim,
                     isHeaterRunning = state.control.isHeaterRunning,
                     isConnected = state.control.isConnected,
+                    smsEconomyEnabled = state.settings.smsEconomyEnabled,
+                    remainingSms = state.settings.remainingSms,
+                    communicationChannel = if (state.control.isStartViaSms) {
+                        CommunicationChannel.SMS
+                    } else {
+                        state.control.communicationChannel
+                    },
                     connectionStatus = when {
                         state.control.isConnecting -> "Адверс-4G · подключение…"
                         state.control.isConnected -> "Адверс-4G · подключено"
@@ -249,6 +271,9 @@ private fun BinarTopBar(
     selectedSim: Int,
     isHeaterRunning: Boolean,
     isConnected: Boolean,
+    smsEconomyEnabled: Boolean,
+    remainingSms: String,
+    communicationChannel: CommunicationChannel,
     connectionStatus: String,
     onCall: () -> Unit,
 ) {
@@ -270,7 +295,7 @@ private fun BinarTopBar(
                     Surface(
                         modifier = Modifier.size(8.dp),
                         shape = CircleShape,
-                        color = if (isConnected) com.g61.binarcontrol.ui.theme.BatteryGreen
+                        color = if (isConnected) BatteryGreen
                         else TextSecondary,
                     ) {}
                     Text(
@@ -283,7 +308,76 @@ private fun BinarTopBar(
             }
         },
         actions = {
-            if (selectedTab == AppTab.CONTROL || selectedTab == AppTab.SETTINGS) {
+            if (selectedTab == AppTab.CONTROL) {
+                Row(
+                    modifier = Modifier.padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (smsEconomyEnabled && remainingSms.isNotBlank()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = CardBackground,
+                            modifier = Modifier.testTag("topbar_sms_balance_badge"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Sms,
+                                    contentDescription = null,
+                                    tint = PumpBlue,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "$remainingSms SMS",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                    ),
+                                    color = TextSecondary,
+                                )
+                            }
+                        }
+                    }
+                    val channelColor = when (communicationChannel) {
+                        CommunicationChannel.INTERNET -> PumpBlue
+                        CommunicationChannel.SMS -> WarningYellow
+                        CommunicationChannel.CALL -> HeatingOrange
+                        CommunicationChannel.OFFLINE -> ErrorRed
+                    }
+                    val channelIcon = when (communicationChannel) {
+                        CommunicationChannel.INTERNET -> Icons.Rounded.Wifi
+                        CommunicationChannel.SMS -> Icons.Rounded.Sms
+                        CommunicationChannel.CALL -> Icons.Rounded.Call
+                        CommunicationChannel.OFFLINE -> Icons.Rounded.LinkOff
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = channelColor.copy(alpha = 0.12f),
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("topbar_channel_badge")
+                            .semantics {
+                                contentDescription =
+                                    "Канал связи: ${communicationChannel.label}"
+                            },
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = channelIcon,
+                                contentDescription = null,
+                                tint = channelColor,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            } else if (selectedTab == AppTab.SETTINGS) {
                 Surface(
                     shape = CircleShape,
                     color = PumpBlueSoft,
@@ -389,3 +483,65 @@ private fun navigationItemColors() = NavigationBarItemDefaults.colors(
     unselectedIconColor = TextSecondary,
     unselectedTextColor = TextSecondary,
 )
+
+@Preview(
+    name = "Управление · полный экран",
+    showBackground = true,
+    backgroundColor = 0xFF0E1116,
+    widthDp = 393,
+    heightDp = 852,
+)
+@Composable
+private fun BinarControlScreenPreview() {
+    val controlState = ControlUiState(
+        temperatureC = -2,
+        batteryVoltage = 12.4f,
+        mode = "Остановлен",
+        lastUpdate = "16:59:49",
+        selectedDuration = 20,
+        selectedTemperature = 85,
+        communicationChannel = CommunicationChannel.INTERNET,
+        isConnected = true,
+        hasLiveState = true,
+        canControl = true,
+    )
+    val settingsState = SettingsUiState(
+        smsEconomyEnabled = true,
+        remainingSms = "125",
+        boilerMemoryTemperature = 85,
+        installedBoilerWorkTimeMinutes = 20,
+        installedBoilerTargetTemperature = 85,
+    )
+
+    BinarControlTheme {
+        Scaffold(
+            topBar = {
+                BinarTopBar(
+                    selectedTab = AppTab.CONTROL,
+                    selectedSim = 1,
+                    isHeaterRunning = false,
+                    isConnected = true,
+                    smsEconomyEnabled = settingsState.smsEconomyEnabled,
+                    remainingSms = settingsState.remainingSms,
+                    communicationChannel = CommunicationChannel.INTERNET,
+                    connectionStatus = "Адверс-4G · подключено",
+                    onCall = {},
+                )
+            },
+            bottomBar = {
+                BinarNavigationBar(
+                    selectedTab = AppTab.CONTROL,
+                    onTabSelected = {},
+                )
+            },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) { innerPadding ->
+            ControlScreen(
+                state = controlState,
+                settings = settingsState,
+                actions = ControlActions(),
+                modifier = Modifier.padding(innerPadding),
+            )
+        }
+    }
+}

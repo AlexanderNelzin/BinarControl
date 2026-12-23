@@ -295,18 +295,21 @@ private fun CommunicationSettingsCard(state: SettingsUiState, actions: SettingsA
                     value = state.remainingSms,
                     onValueChange = actions.onRemainingSmsChanged,
                     modifier = Modifier.weight(1f).testTag("remaining_sms_input"),
+                    inputTestTag = "remaining_sms_text_field",
                 )
                 SmsCounterField(
                     label = "Пакет",
                     value = state.smsPackageSize,
                     onValueChange = actions.onSmsPackageSizeChanged,
                     modifier = Modifier.weight(1f).testTag("sms_package_size_input"),
+                    inputTestTag = "sms_package_size_text_field",
                 )
                 SmsCounterField(
                     label = "Сброс (день)",
                     value = state.smsResetDay,
                     onValueChange = actions.onSmsResetDayChanged,
                     modifier = Modifier.weight(1f).testTag("sms_reset_day_input"),
+                    inputTestTag = "sms_reset_day_text_field",
                 )
             }
             Text(
@@ -325,6 +328,7 @@ private fun SmsCounterField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    inputTestTag: String,
 ) {
     Column(modifier = modifier) {
         Text(
@@ -349,7 +353,9 @@ private fun SmsCounterField(
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(inputTestTag),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     textStyle = TextStyle(

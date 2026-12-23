@@ -130,22 +130,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </div>
 
-      <div class="flex items-center gap-gutter-sm shrink-0">
-        <!-- SIM Indicator -->
-        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container">
-          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">sim_card</span>
-          <span class="font-label text-label-sm" data-design-text-token="label-sm">SIM 1</span>
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <!-- SMS Balance Badge -->
+        <span id="sms-balance-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" title="Остаток SMS (экономия включена)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant">
+          <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">sms</span>
+          <span class="font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">125 SMS</span>
         </span>
 
-        <!-- Voice Call Toggle (TopBar) -->
-        <button id="btn-call-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Запустить котёл звонком" title="Запустить котёл звонком (демо)" class="w-10 h-10 rounded-full bg-primary-container border border-primary/30 text-primary inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-primary/20">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
-        </button>
+        <!-- Communication Channel Badge (Icon-only) -->
+        <span id="channel-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" aria-label="Канал связи: Интернет" title="Канал связи: Интернет" class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container inline-flex items-center justify-center shrink-0">
+          <span id="channel-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+        </span>
       </div>
     </header>
 
     <!-- Scrollable Main Content (with bottom clearance for sticky Control Dock + NavBar) -->
-    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-48">
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-36">
 
       <!-- 1. Detailed Hero Telemetry Card -->
       <section id="hero-status-card" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" aria-label="Статус модема Адверс-4G — нажмите для обновления" class="bg-surface-container border border-outline-variant rounded-card p-gutter-md flex flex-col gap-gutter-sm hover:bg-surface-container-high transition-colors duration-state-change ease-state-change cursor-pointer">
@@ -361,39 +361,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Fixed Bottom Dock: Always-Visible Primary Controls + NavigationBar -->
     <div class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto bg-surface-container-low border-t border-outline-variant">
 
-      <!-- Always-Visible Control Dock (Channel + Помпа + Single Запуск/Стоп Toggle) -->
-      <section aria-label="Быстрое управление" class="px-page-margin pt-gutter-sm pb-gutter-md flex flex-col gap-gutter-sm">
-        <div class="flex items-center justify-between gap-gutter-sm">
-          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
-            Канал связи
-          </span>
-          <div class="flex items-center gap-gutter-xs">
-            <span id="sms-balance-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" title="Остаток SMS (экономия включена)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant">
-              <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">sms</span>
-              <span class="font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">125 SMS</span>
-            </span>
-            <span id="channel-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container">
-              <span id="channel-icon" class="material-symbols-outlined text-[14px]" aria-hidden="true">wifi</span>
-              <span id="channel-label" class="font-label text-label-sm" data-design-text-token="label-sm">Интернет</span>
-            </span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-gutter-md">
-          <button id="btn-pump" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-14 px-gutter-lg rounded-button bg-secondary-container border border-secondary/40 text-on-secondary-container inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-secondary/20 active:scale-[0.99]">
-            <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">air</span>
-            <span id="btn-pump-label" class="font-label text-label-lg" data-design-text-token="label-lg">Помпа</span>
+      <!-- Always-Visible Control Dock (Compact Помпа + Single Запуск/Стоп Toggle) -->
+      <section aria-label="Быстрое управление" class="px-page-margin py-gutter-sm">
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button id="btn-pump" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-11 px-gutter-md rounded-button bg-secondary-container border border-secondary/40 text-on-secondary-container inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-secondary/20 active:scale-[0.99]">
+            <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">air</span>
+            <span id="btn-pump-label" class="font-label text-label-md" data-design-text-token="label-md">Помпа</span>
           </button>
 
-          <button id="btn-heater" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-14 px-gutter-lg rounded-button bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]">
-            <span id="btn-heater-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">local_fire_department</span>
-            <span id="btn-heater-label" class="font-label text-label-lg" data-design-text-token="label-lg">Запуск</span>
+          <button id="btn-heater" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-11 px-gutter-md rounded-button bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]">
+            <span id="btn-heater-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">local_fire_department</span>
+            <span id="btn-heater-label" class="font-label text-label-md" data-design-text-token="label-md">Запуск</span>
           </button>
         </div>
       </section>
 
       <!-- Bottom NavigationBar -->
-      <nav aria-label="Основная навигация" class="border-t border-outline-variant px-gutter-lg py-gutter-sm grid grid-cols-3 gap-gutter-sm bg-surface-container-low">
+      <nav aria-label="Основная навигация" class="border-t border-outline-variant px-gutter-lg py-gutter-xs grid grid-cols-3 gap-gutter-sm bg-surface-container-low">
         <a href="#control" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-primary">
           <span class="px-gutter-lg py-gutter-xs rounded-full bg-primary-container inline-flex items-center justify-center">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">device_thermostat</span>
@@ -429,7 +413,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       var durationChips = document.querySelectorAll('.duration-chip');
       var tempChips = document.querySelectorAll('.temp-chip');
-      var channelLabel = document.getElementById('channel-label');
+      var channelBadge = document.getElementById('channel-badge');
       var channelIcon = document.getElementById('channel-icon');
       var routeHint = document.getElementById('route-hint');
       var btnHeater = document.getElementById('btn-heater');
@@ -442,12 +426,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       function updateChannelRoute() {
         var isDefault = (selectedDuration === defaultDuration && selectedTemp === defaultTemp);
         if (isDefault) {
-          channelLabel.textContent = 'Интернет';
           channelIcon.textContent = 'wifi';
+          channelBadge.setAttribute('aria-label', 'Канал связи: Интернет');
+          channelBadge.setAttribute('title', 'Канал связи: Интернет');
           routeHint.textContent = 'По настройкам котла';
         } else {
-          channelLabel.textContent = 'SMS';
           channelIcon.textContent = 'sms';
+          channelBadge.setAttribute('aria-label', 'Канал связи: SMS');
+          channelBadge.setAttribute('title', 'Канал связи: SMS');
           routeHint.textContent = 'Запуск через SMS';
         }
       }
@@ -490,14 +476,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       btnHeater.addEventListener('click', function () {
         isHeaterRunning = !isHeaterRunning;
         if (isHeaterRunning) {
-          btnHeater.className = 'h-14 px-gutter-lg rounded-button bg-error text-on-error inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]';
+          btnHeater.className = 'h-11 px-gutter-md rounded-button bg-error text-on-error inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]';
           btnHeaterIcon.textContent = 'stop_circle';
           btnHeaterLabel.textContent = 'Стоп';
           statusBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container shrink-0';
           statusText.textContent = 'РАБОТАЕТ';
           modeText.textContent = 'Нагрев · ' + selectedDuration + ' мин';
         } else {
-          btnHeater.className = 'h-14 px-gutter-lg rounded-button bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]';
+          btnHeater.className = 'h-11 px-gutter-md rounded-button bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]';
           btnHeaterIcon.textContent = 'local_fire_department';
           btnHeaterLabel.textContent = 'Запуск';
           statusBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container shrink-0';

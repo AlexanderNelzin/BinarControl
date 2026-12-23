@@ -1,19 +1,12 @@
-# Advers / Бинар — REST API (из декомпилированного приложения)
+# Advers / Бинар — REST API
 
-Источник: декомпилированный APK `com.ddinform.advers` (jadx), пакет `com/ddinform/advers/server/`.
+Справочник по REST-эндпоинтам, авторизации и WebSocket-сообщениям.
 
-> Документация реконструирована из кода оригинального приложения. Все токены дают
-> доступ к управлению вашим отопителем — храните их в секрете.
+> Токены дают доступ к управлению отопителем — храните их в секрете.
 
 ## HTTP-клиент
 
-| Технология | Роль |
-|---|---|
-| **Volley** (`com.android.volley`) | все REST-запросы (авторизация + данные) |
-| **okhttp3** | только WebSocket (живое состояние / команды) |
-| Retrofit | ❌ отсутствует |
-
-Методы Volley (`Request.Method`): `1` = POST, `4` = HEAD, `7` = PATCH.
+Binar Control использует OkHttp для REST-запросов и WebSocket-соединения.
 
 ## Базовые URL
 
@@ -22,7 +15,7 @@
 
 TLS: сертификаты `system` (без pinning), `usesCleartextTraffic="true"`.
 
-## Общие заголовки (каждый Volley-запрос)
+## Общие заголовки REST-запросов
 
 ```
 Access-Control-Allow-Headers: Content-Type
@@ -33,34 +26,25 @@ Content-Type: application/json
 
 | Заголовок | Где используется |
 |---|---|
-| `Pairing: <token>` | все запросы данных (session- или BLE-токен) |
-| `ModemSN: <серийник модема>` | авторизация модема |
-| `Id: <id>` | session/online (FK модема) |
-| `HeaterSN`, `Version`, `VersionBLE` | авторизация BLE-токена |
-| `IsService`, `IsOnline` | служебные проверки |
-| `Reset: true` | сброс |
+| `Pairing: <session-токен>` | запросы данных |
+| `Id: <id модема>` | получение session-токена и подключение WebSocket |
 
 Body content-type: `application/json; charset=utf-8`.
 
-## Авторизация / привязка (pairing)
+## Авторизация и привязка
 
-Токены хранятся в SharedPreferences (см. раздел «Хранение токенов»).
+Binar Control использует сохранённый в настройках `Id` модема:
 
-1. **`headModemSerialNumberRequest(URL.HEAD_SESSION)`** — HEAD
-   - Заголовки: `ModemSN: <serial>`
-   - Из заголовков ответа читаются: `IsService` (bool), `Id` (FK модема → `SELECTED_DEVICE` + `FK_MODEM`), `Token` (session), `Denied` (bool)
-2. **`headSessionWithFkRequest(URL.HEAD_SESSION)`** — HEAD
-   - Заголовки: `Id: <SELECTED_DEVICE>`
-   - Ответ `Token` → сохраняется как `HELPER_HTTP_TOKEN_SESSION` (если пусто)
-3. **`headTokenWithSerialNumberAndVersionRequest(URL.HEAD_TOKEN)`** — HEAD
-   - Заголовки: `HeaterSN`, `Version`, `VersionBLE`
-   - Ответ `Id` (FK heater) и `Token` → сохраняется как `HELPER_HTTP_TOKEN_BLE`
-4. Все запросы данных далее шлют `Pairing: <token>` (session-токен для Dragonfly, BLE-токен иначе)
-5. Коды ответа: `401` → повторная авторизация; `409` → «котёл не найден»
+1. Если session-токен отсутствует, приложение отправляет `HEAD /api/auth/modem_session/`
+   с заголовком `Id` и без `Pairing`.
+2. При HTTP `200` токен читается из заголовка ответа `Token` и хранится в закрытом
+   хранилище приложения.
+3. Для `GET /api/heaters/info/` и других запросов данных токен передаётся в заголовке
+   `Pairing`.
+4. При `401` токен обновляется один раз, после чего запрос повторяется. `409` означает,
+   что устройство не найдено.
 
-**Текущий клиент BinarControl:** ручной ввод session-токена убран. По сохранённому `Id` он получает/обновляет токен через `HEAD /api/auth/modem_session/` с заголовком `Id` (без `Pairing`), читает `Token` из заголовка ответа, хранит его приватно и передаёт в `Pairing` для `GET /api/heaters/info/`. При пустом токене refresh выполняется перед первым GET, при `401` — один раз перед единственным повтором GET, без циклов. Токены, `Id` и сырые ответы не логируются и не показываются в UI.
-
-`Denied: true` → модем требует подтверждения (диалог «принять/отклонить» на стороне модема).
+Реальные токены, `Id` и сырые ответы не выводятся в логи и не включаются в документацию.
 
 ## Эндпоинты
 
@@ -149,7 +133,7 @@ WebSocket `wss://…/socket/heaters/state/`:
 | `State.Temp_in` | температура ОЖ, °C |
 | `Stage` | режим: `work`/`circulation` → «работает», `ready`/`stop` → «остановлен» |
 
-## Структуры JSON (Dragonfly, Volley JsonObjectRequest)
+## Структуры JSON ответов API
 
 **Настройки (`setSettings` → `URL.SETTINGS`):**
 ```json
@@ -177,47 +161,18 @@ WebSocket `wss://…/socket/heaters/state/`:
 
 **История:** `unix`, `code`.
 
-## Хранение токенов (для тестирования)
+## Токены и безопасное хранение
 
-- SharedPreferences `mysettings.xml` → ключ `SELECTED_DEVICE` (id устройства/модема)
-- Per-device файл `<SELECTED_DEVICE>.xml` → ключи:
-  - `HELPER_HTTP_TOKEN_SESSION` — session-токен (Dragonfly)
-  - `HELPER_HTTP_TOKEN_BLE` — BLE-токен
-  - `FK_MODEM`, `FK_HEATER` — внешние ключи
-  - `HEATER_INFO_*` — данные котла
-
-Путь на устройстве: `/data/data/com.ddinform.advers/shared_prefs/<SELECTED_DEVICE>.xml`
-
-### Извлечение через logcat (проще всего, без root)
-
-Приложение явно логирует токен `Pairing` для **каждого** запроса — 19 мест в
-`HelperHttp.java` в формате:
-
-```
-PAIRING TOKEN <ДЕЙСТВИЕ>: <token>
-```
-
-Примеры строк: `PAIRING TOKEN GET SETTINGS`, `PAIRING TOKEN GET HEATER INFO DRAGONFLY`,
-`PAIRING TOKEN GET HEATER INFO BLE`, `PAIRING TOKEN SET TIMERS`, `PAIRING TOKEN SET PHONES` и т.д.
-
-Команда:
-
-```bash
-adb logcat -s HelperHttp | grep "PAIRING TOKEN"
-```
-
-- `… DRAGONFLY: …` — session-токен (`HELPER_HTTP_TOKEN_SESSION`)
-- `… BLE: …` — BLE-токен (`HELPER_HTTP_TOKEN_BLE`)
-
-Токен идёт сразу после двоеточия. Достаточно открыть экран с данными (настройки,
-таймеры, графики) — приложение само залогирует токен.
+Session-токен получается приложением автоматически по `Id` через
+`HEAD /api/auth/modem_session/` и хранится в закрытом хранилище приложения.
+Не выводите реальные токены в логи, документацию или систему контроля версий.
 
 ## Проверка вручную (curl / WebSocket)
 
 ### REST: проверка токена
 
 ```bash
-TOKEN="<session-токен из logcat (суффикс DRAGONFLY)>"
+TOKEN="<session-токен из защищённого источника>"
 curl -i "https://rds2.advers.ru/api/heaters/info/" \
   -H "Content-Type: application/json" \
   -H "Pairing: ${TOKEN}"
@@ -252,7 +207,7 @@ curl -sI "https://rds2.advers.ru/api/auth/modem_session/" \
 
 ### WebSocket: команда запуска/остановки
 
-Аутентификация WebSocket — по `Id` (FK модема = `SELECTED_DEVICE`), а **не** по
+Аутентификация WebSocket — по `Id` привязанного модема, а **не** по
 `Pairing`-токену.
 
 ```bash
@@ -272,18 +227,17 @@ wscat -c "wss://rds2.advers.ru/socket/heaters/state/"
 
 Для остановки — `{"Response":{"Command":"stop"}}`.
 
-> В декомпилированном коде видно только сообщение `{"Id":"<id>"}` при открытии сокета
-> и `{"Response":{"Command":"…"}}` для команд. Если сервер требует дополнительные
-> заголовки рукопожатия (например, `Origin`), добавь их флагом клиента — в коде
-> приложения они не фигурируют.
+> При открытии WebSocket клиент передаёт `{"Id":"<id>"}`, а команды — в формате
+> `{"Response":{"Command":"…"}}`. Дополнительные заголовки рукопожатия (например,
+> `Origin`) в текущем клиенте не заданы; добавляйте их только если этого требует сервер.
 
 ## Что нужно для полного цикла
 
 | Действие | Что нужно | Где взять |
 |---|---|---|
-| Все REST-запросы данных (инфо / настройки / таймеры / телефоны / графики) | **session-токен** (заголовок `Pairing`) | автоматически по `Id` через `HEAD /api/auth/modem_session/`; в оригинальном приложении — logcat: `PAIRING TOKEN … DRAGONFLY` |
-| Команды запуска/остановки (WebSocket) | **`Id`** = FK модема (сообщение `{"Id":…}`) | заголовок `Id` при привязке или `SELECTED_DEVICE` в `mysettings.xml` |
+| Все REST-запросы данных (инфо / настройки / таймеры / телефоны / графики) | **session-токен** (заголовок `Pairing`) | автоматически по `Id` через `HEAD /api/auth/modem_session/` |
+| Команды запуска/остановки (WebSocket) | **`Id`** идентификатора привязанного модема (сообщение `{"Id":…}`) | значение Id, сохранённое в настройках устройства |
 | Повторная привязка / `is_online` | **`Id`** (+ `ModemSN` для полной авторизации) | то же + серийник модема |
-| BLE-устройства | **BLE-токен** | logcat: `PAIRING TOKEN … BLE` |
+| BLE-устройства | Отдельная BLE-авторизация | BLE в текущем приложении не реализован |
 
 Для Dragonfly-модема BLE-токен не нужен.

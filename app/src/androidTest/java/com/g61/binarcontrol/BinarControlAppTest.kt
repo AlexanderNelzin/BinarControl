@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
@@ -49,6 +50,10 @@ class BinarControlAppTest {
     @Test
     fun controlScreen_hidesTelemetryUntilServerStateArrives() {
         composeRule.onNodeWithText("Golf 8 • Бинар 5S").assertIsDisplayed()
+        composeRule.onNodeWithTag("topbar_channel_badge").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("topbar_sms_balance_badge").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("topbar_sim_badge").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("topbar_call_action").assertCountEquals(0)
         composeRule.onNodeWithContentDescription("Ошибок нет").assertIsDisplayed()
         composeRule.onAllNodesWithText("Ошибок нет").assertCountEquals(0)
         composeRule.onAllNodesWithText("Подключить модем").assertCountEquals(0)
@@ -57,6 +62,21 @@ class BinarControlAppTest {
         composeRule.onNodeWithTag("heater_toggle").assertIsDisplayed().performClick()
 
         composeRule.onAllNodesWithText("РАБОТАЕТ").assertCountEquals(0)
+    }
+
+    @Test
+    fun controlTopBarShowsSmsBalanceWhenSmsEconomyIsEnabled() {
+        composeRule.onNodeWithTag("settings_tab").performClick()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Экономия SMS"))
+        composeRule.onNodeWithTag("sms_economy_setting").performClick()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Счётчики пакета"))
+        composeRule.onNodeWithTag("remaining_sms_input").performScrollTo()
+        composeRule.onNodeWithTag("remaining_sms_text_field").performTextInput("125")
+
+        composeRule.onNodeWithTag("control_tab").performClick()
+
+        composeRule.onNodeWithTag("topbar_sms_balance_badge").assertIsDisplayed()
+        composeRule.onNodeWithText("125 SMS").assertIsDisplayed()
     }
 
     @Test
