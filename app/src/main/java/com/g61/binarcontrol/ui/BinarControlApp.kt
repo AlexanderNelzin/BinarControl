@@ -142,8 +142,9 @@ fun BinarControlApp(viewModel: BinarControlViewModel = persistentViewModel()) {
             topBar = {
                 BinarTopBar(
                     selectedTab = state.selectedTab,
-                    selectedSim = state.control.selectedSim,
+                    selectedSim = state.settings.selectedSim,
                     isHeaterRunning = state.control.isHeaterRunning,
+                    isConnected = state.control.isConnected,
                     connectionStatus = when {
                         state.control.isConnecting -> "Адверс-4G · подключение…"
                         state.control.isConnected -> "Адверс-4G · подключено"
@@ -173,6 +174,7 @@ fun BinarControlApp(viewModel: BinarControlViewModel = persistentViewModel()) {
             when (state.selectedTab) {
                 AppTab.CONTROL -> ControlScreen(
                     state = state.control,
+                    settings = state.settings,
                     actions = ControlActions(
                         onDurationSelected = viewModel::selectDuration,
                         onTemperatureSelected = viewModel::selectTemperature,
@@ -246,6 +248,7 @@ private fun BinarTopBar(
     selectedTab: AppTab,
     selectedSim: Int,
     isHeaterRunning: Boolean,
+    isConnected: Boolean,
     connectionStatus: String,
     onCall: () -> Unit,
 ) {
@@ -263,18 +266,28 @@ private fun BinarTopBar(
                     style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary,
                 )
-                Text(
-                    text = connectionStatus,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        modifier = Modifier.size(8.dp),
+                        shape = CircleShape,
+                        color = if (isConnected) com.g61.binarcontrol.ui.theme.BatteryGreen
+                        else TextSecondary,
+                    ) {}
+                    Text(
+                        text = connectionStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
             }
         },
         actions = {
-            if (selectedTab == AppTab.CONTROL) {
+            if (selectedTab == AppTab.CONTROL || selectedTab == AppTab.SETTINGS) {
                 Surface(
                     shape = CircleShape,
                     color = PumpBlueSoft,
+                    modifier = Modifier.testTag("topbar_sim_badge"),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -294,7 +307,10 @@ private fun BinarTopBar(
                         )
                     }
                 }
-                IconButton(onClick = onCall) {
+                IconButton(
+                    onClick = onCall,
+                    modifier = Modifier.testTag("topbar_call_action"),
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = HeatingOrangeSoft,

@@ -13,22 +13,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.NetworkCheck
-import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -40,15 +36,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -101,82 +94,23 @@ fun SettingsScreen(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 8.dp,
-            bottom = 28.dp,
+            top = 12.dp,
+            bottom = 112.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            DeviceLinkCard(state = state, actions = actions)
-        }
-        item {
-            ConnectionCard(state = state, actions = actions)
+            BoilerSettingsCard(state = state, actions = actions)
         }
         item {
             CommunicationSettingsCard(state = state, actions = actions)
         }
         item {
-            BoilerSettingsCard(state = state, actions = actions)
+            ConnectionCard(state = state, actions = actions)
         }
         item {
-            OutlinedButton(
-                onClick = actions.onCheckConnection,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, PumpBlue.copy(alpha = 0.4f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = PumpBlue),
-            ) {
-                Icon(Icons.Rounded.NetworkCheck, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Подключить и проверить", style = MaterialTheme.typography.titleMedium)
-            }
+            InterfaceSettingsCard(state = state, actions = actions)
         }
-        item {
-            Text(
-                text = "HTTP/WS и SMS работают после подключения и выдачи разрешений. Звонки и расписание пока в демо-режиме.",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextMuted,
-                modifier = Modifier.padding(horizontal = 12.dp),
-            )
-        }
-    }
-
-}
-
-@Composable
-private fun DeviceLinkCard(state: SettingsUiState, actions: SettingsActions) {
-    BinarCard {
-        SectionHeading(title = "Привязка устройства", trailing = "rds2.advers.ru")
-        Text(
-            text = "Укажите Id модема. Session-токен приложение получит и обновит автоматически.",
-            style = MaterialTheme.typography.labelMedium,
-            color = TextSecondary,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        OutlinedTextField(
-            value = state.deviceId,
-            onValueChange = actions.onDeviceIdChanged,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .testTag("device_id_input"),
-            label = { Text("Id модема") },
-            leadingIcon = {
-                Icon(Icons.Rounded.Tag, contentDescription = null, tint = PumpBlue)
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            shape = RoundedCornerShape(14.dp),
-            colors = settingsFieldColors(),
-        )
-        Text(
-            text = "Id — SELECTED_DEVICE. Токен хранится приватно и не отображается.",
-            style = MaterialTheme.typography.labelMedium,
-            color = TextMuted,
-            modifier = Modifier.padding(top = 12.dp),
-        )
     }
 }
 
@@ -194,13 +128,30 @@ private fun settingsFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 private fun ConnectionCard(state: SettingsUiState, actions: SettingsActions) {
     BinarCard {
-        SectionHeading(title = "Подключение", trailing = "Адверс-4G")
+        SectionHeading(title = "Подключение и модем", trailing = "rds2.advers.ru")
+        OutlinedTextField(
+            value = state.deviceId,
+            onValueChange = actions.onDeviceIdChanged,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .testTag("device_id_input"),
+            label = { Text("ID модема") },
+            supportingText = { Text("Токен обновляется автоматически и не отображается") },
+            leadingIcon = {
+                Icon(Icons.Rounded.Tag, contentDescription = null, tint = PumpBlue)
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(14.dp),
+            colors = settingsFieldColors(),
+        )
         OutlinedTextField(
             value = state.modemPhone,
             onValueChange = actions.onPhoneChanged,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp),
+                .padding(top = 4.dp),
             label = { Text("Номер SIM-карты модема") },
             leadingIcon = {
                 Icon(Icons.Rounded.Call, contentDescription = null, tint = PumpBlue)
@@ -210,23 +161,12 @@ private fun ConnectionCard(state: SettingsUiState, actions: SettingsActions) {
             shape = RoundedCornerShape(14.dp),
             colors = settingsFieldColors(),
         )
-        Row(
-            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.SimCard,
-                contentDescription = null,
-                tint = TextSecondary,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "SIM для отправки команд",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary,
-            )
-        }
+        Text(
+            text = "SIM для отправки команд",
+            style = MaterialTheme.typography.labelMedium,
+            color = TextSecondary,
+            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(1, 2).forEach { sim ->
                 PresetChip(
@@ -238,122 +178,188 @@ private fun ConnectionCard(state: SettingsUiState, actions: SettingsActions) {
                 )
             }
         }
+        OutlinedButton(
+            onClick = actions.onCheckConnection,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .height(56.dp)
+                .testTag("check_connection"),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, PumpBlue.copy(alpha = 0.4f)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = PumpBlueSoft,
+                contentColor = PumpBlue,
+            ),
+        ) {
+            Icon(Icons.Rounded.NetworkCheck, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Подключить и проверить", style = MaterialTheme.typography.titleMedium)
+        }
     }
 }
 
 @Composable
 private fun CommunicationSettingsCard(state: SettingsUiState, actions: SettingsActions) {
     BinarCard {
-        SectionHeading(title = "Управление и SMS", trailing = "Резервные каналы")
-        Text(
-            text = "Приоритет: интернет → SMS с подтверждением доставки → звонок.",
-            style = MaterialTheme.typography.labelMedium,
-            color = TextSecondary,
-            modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
-        )
-        SettingSwitchRow(
-            title = "Экономия SMS",
-            subtitle = if (state.smsEconomyEnabled) {
-                "Автоматический опрос пока не выполняется. Входящие SMS от модема учитываются."
-            } else {
-                "Автоматический опрос пока не выполняется. Ответы модема учитываются при поступлении."
-            },
-            checked = state.smsEconomyEnabled,
-            onCheckedChange = actions.onSmsEconomyChanged,
-            modifier = Modifier.testTag("sms_economy_setting"),
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 16.dp),
-            color = CardBorder,
-        )
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = PumpBlueSoft,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("incoming_sms_counter"),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Sms,
-                    contentDescription = null,
-                    tint = PumpBlue,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Экономия SMS",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                    )
+                    if (state.smsEconomyEnabled) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = PumpBlueSoft,
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) {
+                            Text(
+                                text = "${state.remainingSms.ifBlank { "0" }} / ${state.smsPackageSize.ifBlank { "0" }}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PumpBlue,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
                 Text(
-                    text = "Входящие SMS",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = state.incomingSmsCount.toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = PumpBlue,
+                    text = "Без автоопроса · учёт входящих ответов",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
+            Switch(
+                checked = state.smsEconomyEnabled,
+                onCheckedChange = actions.onSmsEconomyChanged,
+                modifier = Modifier.testTag("sms_economy_setting"),
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Graphite,
+                    checkedTrackColor = BatteryGreen,
+                    uncheckedThumbColor = TextSecondary,
+                    uncheckedTrackColor = CardBorder,
+                ),
+            )
         }
-        OutlinedTextField(
-            value = state.remainingSms,
-            onValueChange = actions.onRemainingSmsChanged,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-                .testTag("remaining_sms_input"),
-            label = { Text("Остаток SMS") },
-            placeholder = { Text("Введите текущий остаток") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            shape = RoundedCornerShape(14.dp),
-            colors = settingsFieldColors(),
-        )
         if (state.smsEconomyEnabled) {
-            OutlinedTextField(
-                value = state.smsPackageSize,
-                onValueChange = actions.onSmsPackageSizeChanged,
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = CardBorder,
+            )
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .testTag("sms_package_size_input"),
-                label = { Text("Размер SMS-пакета") },
-                placeholder = { Text("Например, 100") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(14.dp),
-                colors = settingsFieldColors(),
-            )
-            OutlinedTextField(
-                value = state.smsResetDay,
-                onValueChange = actions.onSmsResetDayChanged,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .testTag("sms_reset_day_input"),
-                label = { Text("День ежемесячного сброса") },
-                placeholder = { Text("1–31") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(14.dp),
-                colors = settingsFieldColors(),
-            )
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Счётчики пакета",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextPrimary,
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = PumpBlueSoft,
+                    modifier = Modifier.testTag("incoming_sms_counter"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Sms,
+                            contentDescription = null,
+                            tint = PumpBlue,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "Входящих: ${state.incomingSmsCount}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PumpBlue,
+                            modifier = Modifier.padding(start = 5.dp),
+                        )
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmsCounterField(
+                    label = "Остаток",
+                    value = state.remainingSms,
+                    onValueChange = actions.onRemainingSmsChanged,
+                    modifier = Modifier.weight(1f).testTag("remaining_sms_input"),
+                )
+                SmsCounterField(
+                    label = "Пакет",
+                    value = state.smsPackageSize,
+                    onValueChange = actions.onSmsPackageSizeChanged,
+                    modifier = Modifier.weight(1f).testTag("sms_package_size_input"),
+                )
+                SmsCounterField(
+                    label = "Сброс (день)",
+                    value = state.smsResetDay,
+                    onValueChange = actions.onSmsResetDayChanged,
+                    modifier = Modifier.weight(1f).testTag("sms_reset_day_input"),
+                )
+            }
             Text(
-                text = "Пакет и день сброса сохраняются; автоматический расчёт и сброс пока не выполняются.",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextMuted,
+                text = "Остаток задаётся вручную; счётчик входящих пополняется при ответах модема.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary,
                 modifier = Modifier.padding(top = 10.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun SmsCounterField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
         Text(
-            text = "Остаток по тарифу вводится вручную. Счётчик входящих SMS пополняется при ответах модема.",
-            style = MaterialTheme.typography.labelMedium,
-            color = TextMuted,
-            modifier = Modifier.padding(top = 10.dp),
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
+            maxLines = 1,
         )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .height(44.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = Graphite,
+            border = BorderStroke(1.dp, CardBorder),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = TextStyle(
+                        color = TextPrimary,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = MaterialTheme.typography.bodyMedium.fontSize,
+                    ),
+                )
+            }
+        }
     }
 }
 
@@ -406,6 +412,7 @@ private fun BoilerSettingsCard(state: SettingsUiState, actions: SettingsActions)
                 value = state.boilerTargetTemperature,
                 valueRange = 20f..95f,
                 onValueChange = actions.onBoilerTemperatureChanged,
+                modifier = Modifier.testTag("target_temperature_slider"),
             )
         }
         HorizontalDivider(
@@ -441,6 +448,7 @@ private fun BoilerSettingsCard(state: SettingsUiState, actions: SettingsActions)
                 valueRange = 70f..95f,
                 onValueChange = actions.onReheaterThresholdChanged,
                 enabled = state.reheaterMode != ReheaterMode.OFF,
+                modifier = Modifier.testTag("reheater_threshold_slider"),
             )
         }
         Button(
@@ -459,17 +467,22 @@ private fun BoilerSettingsCard(state: SettingsUiState, actions: SettingsActions)
             Spacer(modifier = Modifier.width(8.dp))
             Text("Записать в котёл", style = MaterialTheme.typography.titleMedium)
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 20.dp),
-            color = CardBorder,
-        )
-        SettingSwitchRow(
-            title = "Кнопка рециркуляции",
-            subtitle = "Разрешить запуск рециркуляции с главного экрана",
-            checked = state.showRecirculationButton,
-            onCheckedChange = actions.onShowRecirculationChanged,
-            modifier = Modifier.testTag("recirculation_setting"),
-        )
+    }
+}
+
+@Composable
+private fun InterfaceSettingsCard(state: SettingsUiState, actions: SettingsActions) {
+    BinarCard {
+        SectionHeading(title = "Интерфейс", trailing = "Интернет → SMS → Звонок")
+        Column(modifier = Modifier.padding(top = 12.dp)) {
+            SettingSwitchRow(
+                title = "Кнопка рециркуляции",
+                subtitle = "Показывать «Помпу» на главном экране",
+                checked = state.showRecirculationButton,
+                onCheckedChange = actions.onShowRecirculationChanged,
+                modifier = Modifier.testTag("recirculation_setting"),
+            )
+        }
     }
 }
 
@@ -480,6 +493,7 @@ private fun TemperatureSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Int) -> Unit,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -500,7 +514,7 @@ private fun TemperatureSlider(
     Slider(
         value = value.toFloat(),
         onValueChange = { onValueChange(it.roundToInt()) },
-        modifier = Modifier.padding(top = 6.dp),
+        modifier = modifier.padding(top = 6.dp),
         enabled = enabled,
         valueRange = valueRange,
         colors = SliderDefaults.colors(
@@ -533,7 +547,18 @@ private fun TemperatureSlider(
 private fun SettingsScreenPreview() {
     BinarControlTheme {
         SettingsScreen(
-            state = SettingsUiState(),
+            state = SettingsUiState(
+                deviceId = "74123",
+                modemPhone = "+7 (9••) •••-••-46",
+                smsEconomyEnabled = true,
+                remainingSms = "125",
+                smsPackageSize = "150",
+                smsResetDay = "3",
+                boilerMemoryTemperature = 85,
+                boilerTargetTemperature = 85,
+                reheaterMode = ReheaterMode.MANUAL,
+                reheaterThreshold = 70,
+            ),
             actions = SettingsActions(),
         )
     }

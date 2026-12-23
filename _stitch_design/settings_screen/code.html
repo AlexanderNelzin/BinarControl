@@ -1,0 +1,496 @@
+<!DOCTYPE html><html lang="ru"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Настройки — Binar Control</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E1116',
+        'on-background': '#F1F5F9',
+        'surface': '#0E1116',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#94A3B8',
+        'surface-container-low': '#12161D',
+        'surface-container': '#171C24',
+        'surface-container-high': '#1E2530',
+        'surface-container-highest': '#262E3B',
+        'outline': '#475569',
+        'outline-variant': '#262E3B',
+        'primary': '#FF6B2B',
+        'on-primary': '#1A0800',
+        'primary-container': '#3B1A0D',
+        'on-primary-container': '#FFB59A',
+        'secondary': '#38BDF8',
+        'on-secondary': '#002233',
+        'secondary-container': '#0F293A',
+        'on-secondary-container': '#BAE6FD',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'success-container': '#0F2E1E',
+        'on-success-container': '#86EFAC',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1500',
+        'warning-container': '#332208',
+        'on-warning-container': '#FDE68A',
+        'error': '#EF4444',
+        'on-error': '#1C1C1C',
+        'error-container': '#34181B',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'pill': '12px',
+        'button': '16px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- TopBar (Shell parity with Control.html) -->
+    <header class="sticky top-0 z-20 bg-background border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="min-w-0">
+        <h1 class="font-headline text-headline-md text-on-surface truncate" data-design-text-token="headline-md">
+          Настройки
+        </h1>
+        <div class="flex items-center gap-gutter-xs">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Подключено" class="w-2 h-2 rounded-full bg-success inline-block shrink-0"></span>
+          <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">
+            Адверс-4G · подключено
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <span id="topbar-sim-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">sim_card</span>
+          <span id="topbar-sim-text" class="font-label text-label-sm" data-design-text-token="label-sm">SIM 1</span>
+        </span>
+
+        <button id="btn-call-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Запустить котёл звонком" title="Запустить котёл звонком (демо)" class="w-10 h-10 rounded-full bg-primary-container border border-primary/30 text-primary inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-primary/20">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-28">
+
+      <!-- 1. Boiler Parameters (*7# Hardware Settings — Most Frequent) -->
+      <section data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" aria-label="Параметры котла" class="bg-surface-container border border-outline-variant rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">
+            Параметры котла
+          </h2>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant shrink-0">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Из модема</span>
+          </span>
+        </div>
+
+        <!-- Target Coolant Temp Slider -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <label for="slider-target-temp" class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+              Целевая температура Тж
+            </label>
+            <span id="val-target-temp" class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">
+              85 °C
+            </span>
+          </div>
+          <input id="slider-target-temp" type="range" min="20" max="95" step="1" value="85" class="w-full h-2 rounded-full bg-surface-container-highest accent-primary cursor-pointer">
+          <div class="flex items-center justify-between text-on-surface-variant">
+            <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">20 °C</span>
+            <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">95 °C</span>
+          </div>
+        </div>
+
+        <!-- Pre-heater / Booster Mode -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+            Режим догревателя
+          </span>
+          <div class="grid grid-cols-3 gap-gutter-sm" role="group" aria-label="Режим догревателя">
+            <button type="button" data-booster="off" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="booster-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Откл</span>
+            </button>
+            <button type="button" data-booster="auto" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="booster-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Авто</span>
+            </button>
+            <button type="button" data-booster="manual" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="booster-chip h-10 rounded-pill bg-primary-container border border-primary text-on-primary-container inline-flex items-center justify-center transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Ручной</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Booster Threshold Slider -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <label for="slider-booster-temp" class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+              Порог догрева
+            </label>
+            <span id="val-booster-temp" class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">
+              70 °C
+            </span>
+          </div>
+          <input id="slider-booster-temp" type="range" min="70" max="95" step="1" value="70" class="w-full h-2 rounded-full bg-surface-container-highest accent-primary cursor-pointer">
+          <div class="flex items-center justify-between text-on-surface-variant">
+            <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">70 °C</span>
+            <span class="font-body text-body-sm tabular-nums" data-design-text-token="body-sm">95 °C</span>
+          </div>
+        </div>
+
+        <!-- Write to Boiler Primary Button -->
+        <button id="btn-write-boiler" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-14 px-gutter-lg rounded-button bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+          <span id="btn-write-boiler-label" class="font-label text-label-lg" data-design-text-token="label-lg">Записать в котёл</span>
+        </button>
+      </section>
+
+      <!-- 2. SMS Economy & Package Counters (Counters visible only when SMS Economy is ON) -->
+      <section data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" aria-label="Экономия и учёт SMS" class="bg-surface-container border border-outline-variant rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="min-w-0">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">
+                Экономия SMS
+              </h2>
+              <span id="sms-balance-pill" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-secondary-container text-on-secondary-container shrink-0">
+                <span id="sms-balance-pill-text" class="font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">125 / 150</span>
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Без автоопроса · учёт входящих ответов
+            </p>
+          </div>
+          <button id="toggle-sms-economy" type="button" role="switch" aria-checked="true" aria-label="Экономия SMS" class="toggle-switch w-12 h-7 rounded-full bg-success p-1 flex items-center justify-end transition-colors duration-state-change shrink-0">
+            <span class="w-5 h-5 rounded-full bg-on-success block"></span>
+          </button>
+        </div>
+
+        <!-- Counters Panel (Shown only when Экономия SMS is enabled) -->
+        <div id="sms-counters-panel" class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+              Счётчики пакета
+            </span>
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">sms</span>
+              <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Входящих: 1</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">
+                Остаток
+              </span>
+              <input id="input-sms-remaining" type="number" value="125" aria-label="Остаток SMS" class="w-full h-11 px-gutter-md rounded-pill bg-surface-container-low border border-outline-variant font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:ring-0">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">
+                Пакет
+              </span>
+              <input id="input-sms-package" type="number" value="150" aria-label="Размер SMS-пакета" class="w-full h-11 px-gutter-md rounded-pill bg-surface-container-low border border-outline-variant font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:ring-0">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">
+                Сброс (день)
+              </span>
+              <input type="number" min="1" max="31" value="3" aria-label="День ежемесячного сброса" class="w-full h-11 px-gutter-md rounded-pill bg-surface-container-low border border-outline-variant font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:ring-0">
+            </label>
+          </div>
+
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Остаток задаётся вручную; счётчик входящих пополняется при ответах модема.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Merged Connection & Device Binding + Inline Test Button -->
+      <section data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" aria-label="Подключение и модем" class="bg-surface-container border border-outline-variant rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">
+            Подключение и модем
+          </h2>
+          <span class="font-mono text-body-sm text-on-surface-variant shrink-0" data-design-text-token="body-sm">
+            rds2.advers.ru
+          </span>
+        </div>
+
+        <!-- Modem ID & SIM Phone in Compact Grid -->
+        <div class="grid grid-cols-1 gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              ID модема (токен обновляется автоматически)
+            </span>
+            <div class="flex items-center gap-gutter-sm h-12 px-gutter-md rounded-pill bg-surface-container-low border border-outline-variant focus-within:border-primary">
+              <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">tag</span>
+              <input type="text" value="74•••" aria-label="ID модема" class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-on-surface focus:ring-0">
+            </div>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              Номер SIM-карты модема
+            </span>
+            <div class="flex items-center gap-gutter-sm h-12 px-gutter-md rounded-pill bg-surface-container-low border border-outline-variant focus-within:border-primary">
+              <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">call</span>
+              <input type="tel" value="+7 (9••) •••-••-46" aria-label="Номер SIM-карты модема" class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-on-surface focus:ring-0">
+            </div>
+          </label>
+        </div>
+
+        <!-- SIM Slot Selector -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            SIM для отправки команд
+          </span>
+          <div class="grid grid-cols-2 gap-gutter-sm" role="group" aria-label="SIM для отправки команд">
+            <button type="button" data-sim="SIM 1" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="sim-chip h-10 rounded-pill bg-secondary-container border border-secondary text-on-secondary-container inline-flex items-center justify-center transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">SIM 1</span>
+            </button>
+            <button type="button" data-sim="SIM 2" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="sim-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">SIM 2</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Connect & Verify Right Inside the Card -->
+        <button id="btn-test-connection" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-14 px-gutter-lg rounded-button bg-secondary-container border border-secondary/40 text-on-secondary-container inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-secondary/20 active:scale-[0.99]">
+          <span id="btn-test-icon" class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">wifi_find</span>
+          <span id="btn-test-label" class="font-label text-label-lg" data-design-text-token="label-lg">Подключить и проверить</span>
+        </button>
+      </section>
+
+      <!-- 4. Local App & Channel Preferences (Rarely Used — At the Bottom) -->
+      <section data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" aria-label="Интерфейс и каналы" class="bg-surface-container border border-outline-variant rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+            Интерфейс
+          </h2>
+          <span class="font-body text-body-sm text-on-surface-variant shrink-0" data-design-text-token="body-sm">
+            Интернет → SMS → Звонок
+          </span>
+        </div>
+
+        <!-- Toggle: Recirculation / Pump Button -->
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="min-w-0">
+            <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+              Кнопка рециркуляции
+            </p>
+            <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Показывать «Помпу» на главном экране
+            </p>
+          </div>
+          <button type="button" role="switch" aria-checked="true" aria-label="Кнопка рециркуляции" class="toggle-switch w-12 h-7 rounded-full bg-success p-1 flex items-center justify-end transition-colors duration-state-change shrink-0">
+            <span class="w-5 h-5 rounded-full bg-on-success block"></span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom NavigationBar (Shell parity with Control.html) -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto bg-surface-container-low border-t border-outline-variant">
+      <nav aria-label="Основная навигация" class="px-gutter-lg py-gutter-sm grid grid-cols-3 gap-gutter-sm bg-surface-container-low">
+        <a href="#control" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">device_thermostat</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Управление</span>
+        </a>
+
+        <a href="#timers" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Таймеры</span>
+        </a>
+
+        <a href="#settings" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-primary">
+          <span class="px-gutter-lg py-gutter-xs rounded-full bg-primary-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">settings</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Настройки</span>
+        </a>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var targetSlider = document.getElementById('slider-target-temp');
+      var targetVal = document.getElementById('val-target-temp');
+      var boosterSlider = document.getElementById('slider-booster-temp');
+      var boosterVal = document.getElementById('val-booster-temp');
+      var boosterChips = document.querySelectorAll('.booster-chip');
+      var simChips = document.querySelectorAll('.sim-chip');
+      var topbarSimText = document.getElementById('topbar-sim-text');
+      var toggles = document.querySelectorAll('.toggle-switch');
+      var btnWriteBoiler = document.getElementById('btn-write-boiler');
+      var btnWriteBoilerLabel = document.getElementById('btn-write-boiler-label');
+      var btnTest = document.getElementById('btn-test-connection');
+      var btnTestLabel = document.getElementById('btn-test-label');
+      var btnTestIcon = document.getElementById('btn-test-icon');
+
+      targetSlider.addEventListener('input', function () {
+        targetVal.textContent = targetSlider.value + ' °C';
+      });
+
+      boosterSlider.addEventListener('input', function () {
+        boosterVal.textContent = boosterSlider.value + ' °C';
+      });
+
+      boosterChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          boosterChips.forEach(function (c) {
+            var active = (c === chip);
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'booster-chip h-10 rounded-pill bg-primary-container border border-primary text-on-primary-container inline-flex items-center justify-center transition-colors duration-state-change ease-state-change'
+              : 'booster-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change';
+          });
+        });
+      });
+
+      simChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var selectedSim = chip.getAttribute('data-sim');
+          topbarSimText.textContent = selectedSim;
+          simChips.forEach(function (c) {
+            var active = (c === chip);
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'sim-chip h-10 rounded-pill bg-secondary-container border border-secondary text-on-secondary-container inline-flex items-center justify-center transition-colors duration-state-change ease-state-change'
+              : 'sim-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change';
+          });
+        });
+      });
+
+      var smsEconomyToggle = document.getElementById('toggle-sms-economy');
+      var smsCountersPanel = document.getElementById('sms-counters-panel');
+      var smsBalancePill = document.getElementById('sms-balance-pill');
+      var smsBalancePillText = document.getElementById('sms-balance-pill-text');
+      var inputSmsRemaining = document.getElementById('input-sms-remaining');
+      var inputSmsPackage = document.getElementById('input-sms-package');
+
+      function updateSmsPill() {
+        if (!smsBalancePillText || !inputSmsRemaining || !inputSmsPackage) return;
+        smsBalancePillText.textContent = (inputSmsRemaining.value || '0') + ' / ' + (inputSmsPackage.value || '0');
+      }
+      if (inputSmsRemaining) inputSmsRemaining.addEventListener('input', updateSmsPill);
+      if (inputSmsPackage) inputSmsPackage.addEventListener('input', updateSmsPill);
+
+      toggles.forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          var checked = sw.getAttribute('aria-checked') === 'true';
+          var next = !checked;
+          sw.setAttribute('aria-checked', next ? 'true' : 'false');
+          var knob = sw.firstElementChild;
+          if (next) {
+            sw.className = 'toggle-switch w-12 h-7 rounded-full bg-success p-1 flex items-center justify-end transition-colors duration-state-change shrink-0';
+            knob.className = 'w-5 h-5 rounded-full bg-on-success block';
+          } else {
+            sw.className = 'toggle-switch w-12 h-7 rounded-full bg-surface-container-highest p-1 flex items-center justify-start transition-colors duration-state-change shrink-0';
+            knob.className = 'w-5 h-5 rounded-full bg-on-surface-variant block';
+          }
+          if (sw === smsEconomyToggle) {
+            if (smsCountersPanel) smsCountersPanel.hidden = !next;
+            if (smsBalancePill) smsBalancePill.hidden = !next;
+          }
+        });
+      });
+
+      btnWriteBoiler.addEventListener('click', function () {
+        btnWriteBoilerLabel.textContent = 'Записано в котёл';
+        setTimeout(function () {
+          btnWriteBoilerLabel.textContent = 'Записать в котёл';
+        }, 1800);
+      });
+
+      btnTest.addEventListener('click', function () {
+        btnTestIcon.textContent = 'check_circle';
+        btnTestLabel.textContent = 'Подключено · Адверс-4G';
+        setTimeout(function () {
+          btnTestIcon.textContent = 'wifi_find';
+          btnTestLabel.textContent = 'Подключить и проверить';
+        }, 2000);
+      });
+    })();
+  </script>
+
+
+</body></html>

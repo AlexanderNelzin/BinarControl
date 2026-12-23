@@ -54,7 +54,7 @@ class BinarControlAppTest {
         composeRule.onAllNodesWithText("Подключить модем").assertCountEquals(0)
         composeRule.onAllNodesWithText("Управление звонком").assertCountEquals(0)
         composeRule.onAllNodesWithText("Старт звонком").assertCountEquals(0)
-        composeRule.onNodeWithTag("heater_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("heater_toggle").assertIsDisplayed().performClick()
 
         composeRule.onAllNodesWithText("РАБОТАЕТ").assertCountEquals(0)
     }
@@ -65,15 +65,15 @@ class BinarControlAppTest {
             .performScrollToNode(hasText("Целевая температура"))
         composeRule.onAllNodesWithText("Время и температура не передаются командами WebSocket.")
             .assertCountEquals(0)
-        listOf("5 мин", "10 мин", "15 мин", "20 мин", "25 мин", "30 мин").forEach { duration ->
-            composeRule.onNodeWithText(duration).assertExists()
+        listOf(5, 10, 15, 20, 25, 30).forEach { duration ->
+            composeRule.onNodeWithTag("duration_$duration").assertExists()
         }
         composeRule.onNodeWithText("Помпа").assertExists()
 
-        composeRule.onNodeWithText("65°C").performClick()
+        composeRule.onNodeWithTag("temperature_65").performClick()
         composeRule.onNodeWithText("Запуск").assertIsDisplayed()
 
-        composeRule.onNodeWithText("75°C").performClick()
+        composeRule.onNodeWithTag("temperature_75").performClick()
         composeRule.onAllNodesWithText("Запустить").assertCountEquals(0)
         composeRule.onNodeWithText("Запуск").assertExists()
         composeRule.onNodeWithTag("heater_toggle").assertIsDisplayed()
@@ -81,8 +81,8 @@ class BinarControlAppTest {
 
     @Test
     fun controlScreen_hasStatusButtonWithoutServiceCommands() {
-        composeRule.onNodeWithTag("control_list").performScrollToNode(hasText("Обновить статус"))
-        composeRule.onNodeWithText("Обновить статус").assertIsDisplayed()
+        composeRule.onNodeWithTag("hero_status_card").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Обновить").assertIsDisplayed()
         composeRule.onAllNodesWithText("Статус  *4#").assertCountEquals(0)
         composeRule.onAllNodesWithText("Помпа  *2#").assertCountEquals(0)
         composeRule.onAllNodesWithText("Стоп звонком").assertCountEquals(0)
@@ -92,16 +92,19 @@ class BinarControlAppTest {
     fun settingsScreenShowsSettingsAndTimersHaveTheirOwnTab() {
         composeRule.onNodeWithTag("settings_tab").performClick()
 
-        composeRule.onNodeWithText("Id модема").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Укажите Id модема. Session-токен приложение получит и обновит автоматически.",
-        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("ID модема"))
+        composeRule.onNodeWithText("ID модема").assertIsDisplayed()
+        composeRule.onNodeWithText("Токен обновляется автоматически и не отображается").assertIsDisplayed()
         composeRule.onAllNodesWithText("Session-токен (Pairing)").assertCountEquals(0)
+        composeRule.onNodeWithTag("topbar_call_action").assertIsDisplayed()
+        composeRule.onNodeWithTag("topbar_sim_badge").assertIsDisplayed()
         composeRule.onNodeWithTag("settings_list")
             .performScrollToNode(hasText("Номер SIM-карты модема"))
         composeRule.onNodeWithText("Номер SIM-карты модема").assertIsDisplayed()
-        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Управление и SMS"))
-        composeRule.onNodeWithText("Экономия SMS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Экономия SMS"))
+        composeRule.onNodeWithText("Экономия SMS").assertIsDisplayed()
+        composeRule.onNodeWithTag("sms_economy_setting").performClick()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Счётчики пакета"))
         composeRule.onNodeWithTag("incoming_sms_counter").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("remaining_sms_input").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Параметры котла"))
@@ -131,9 +134,9 @@ class BinarControlAppTest {
             composeRule.onAllNodesWithTag("sms_package_size_input").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("sms_package_size_input").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Размер SMS-пакета").assertIsDisplayed()
+        composeRule.onNodeWithText("Пакет").assertIsDisplayed()
         composeRule.onNodeWithTag("sms_reset_day_input").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("День ежемесячного сброса").assertIsDisplayed()
+        composeRule.onNodeWithText("Сброс (день)").assertIsDisplayed()
     }
 
     @Test
@@ -148,7 +151,7 @@ class BinarControlAppTest {
             recirculationSwitch.performClick()
         }
         composeRule.onNodeWithTag("control_tab").performClick()
-        composeRule.onNodeWithTag("recirculation_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("recirculation_button").assertIsDisplayed()
 
         composeRule.onNodeWithTag("settings_tab").performClick()
         composeRule.onNodeWithTag("settings_list")
@@ -160,6 +163,6 @@ class BinarControlAppTest {
         composeRule.onNodeWithTag("control_tab").performClick()
 
         composeRule.onAllNodesWithTag("recirculation_button").assertCountEquals(0)
-        composeRule.onNodeWithTag("heater_toggle").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("heater_toggle").assertIsDisplayed()
     }
 }

@@ -40,7 +40,7 @@ fun BinarCard(
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(16.dp),
             content = content,
         )
     }

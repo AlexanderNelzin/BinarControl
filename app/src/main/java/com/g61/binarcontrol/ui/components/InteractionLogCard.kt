@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sms
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,33 +43,26 @@ fun InteractionLogCard(
     modifier: Modifier = Modifier,
 ) {
     BinarCard(modifier = modifier) {
-        SectionHeading(
-            title = "Взаимодействия",
-            trailing = when {
-                entries.isEmpty() -> "История"
-                entries.all(InteractionLogEntry::isDemo) -> "Демо"
-                entries.any(InteractionLogEntry::isDemo) -> "Смешанный журнал"
-                else -> "Сервер"
-            },
-        )
-        entries.forEachIndexed { index, entry ->
-            if (index == 0) {
-                Spacer(modifier = Modifier.size(10.dp))
-            } else {
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 14.dp),
-                    color = CardBorder,
-                )
+        SectionHeading(title = "Взаимодействия", trailing = "Последние 8")
+        Spacer(modifier = Modifier.size(12.dp))
+        if (entries.isEmpty()) {
+            Text(
+                text = "Событий пока нет",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary,
+            )
+        } else {
+            entries.take(8).forEachIndexed { index, entry ->
+                if (index > 0) Spacer(modifier = Modifier.size(12.dp))
+                InteractionLogRow(entry = entry)
             }
-            InteractionLogRow(entry = entry)
         }
     }
 }
 
 @Composable
 private fun InteractionLogRow(entry: InteractionLogEntry) {
-    val outgoing = entry.direction == InteractionDirection.OUTGOING
-    val accent = if (outgoing) HeatingOrange else PumpBlue
+    val accent = if (entry.channel == InteractionChannel.CALL) HeatingOrange else PumpBlue
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
@@ -78,7 +71,11 @@ private fun InteractionLogRow(entry: InteractionLogEntry) {
             modifier = Modifier
                 .size(36.dp)
                 .background(
-                    color = if (outgoing) HeatingOrangeSoft else PumpBlueSoft,
+                    color = if (entry.channel == InteractionChannel.CALL) {
+                        HeatingOrangeSoft
+                    } else {
+                        PumpBlueSoft
+                    },
                     shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -100,7 +97,9 @@ private fun InteractionLogRow(entry: InteractionLogEntry) {
                 Text(
                     text = entry.title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontFamily = if (entry.channel == InteractionChannel.SMS && outgoing) {
+                    fontFamily = if (entry.channel == InteractionChannel.SMS &&
+                        entry.direction == InteractionDirection.OUTGOING
+                    ) {
                         FontFamily.Monospace
                     } else {
                         FontFamily.Default
@@ -114,35 +113,30 @@ private fun InteractionLogRow(entry: InteractionLogEntry) {
                     color = TextSecondary,
                 )
             }
-            if (entry.body.isNotEmpty()) {
-                Text(
-                    text = entry.body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontFamily = if (entry.channel == InteractionChannel.CALL) {
-                        FontFamily.Monospace
-                    } else {
-                        FontFamily.Default
-                    },
-                    color = TextSecondary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            Row(
-                modifier = Modifier.padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = entry.status,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary,
-                )
-                if (entry.isDemo) {
+            if (entry.body.isNotEmpty() || entry.status.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = "ДЕМО",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HeatingOrange,
+                        text = listOf(entry.body, entry.status)
+                            .filter(String::isNotBlank)
+                            .joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (entry.isDemo) {
+                        Text(
+                            text = "Демо",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            modifier = Modifier
+                                .background(CardBorder, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 5.dp, vertical = 2.dp),
+                        )
+                    }
                 }
             }
         }

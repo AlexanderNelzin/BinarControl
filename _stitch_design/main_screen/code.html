@@ -1,0 +1,512 @@
+<!DOCTYPE html><html lang="ru"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Управление — Binar Control</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E1116',
+        'on-background': '#F1F5F9',
+        'surface': '#0E1116',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#94A3B8',
+        'surface-container-low': '#12161D',
+        'surface-container': '#171C24',
+        'surface-container-high': '#1E2530',
+        'surface-container-highest': '#262E3B',
+        'outline': '#475569',
+        'outline-variant': '#262E3B',
+        'primary': '#FF6B2B',
+        'on-primary': '#1A0800',
+        'primary-container': '#3B1A0D',
+        'on-primary-container': '#FFB59A',
+        'secondary': '#38BDF8',
+        'on-secondary': '#002233',
+        'secondary-container': '#0F293A',
+        'on-secondary-container': '#BAE6FD',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'success-container': '#0F2E1E',
+        'on-success-container': '#86EFAC',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1500',
+        'warning-container': '#332208',
+        'on-warning-container': '#FDE68A',
+        'error': '#EF4444',
+        'on-error': '#1C1C1C',
+        'error-container': '#34181B',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'pill': '12px',
+        'button': '16px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- TopBar -->
+    <header class="sticky top-0 z-20 bg-background border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="min-w-0">
+        <h1 class="font-headline text-headline-md text-on-surface truncate" data-design-text-token="headline-md">
+          Golf 8 • Бинар 5S
+        </h1>
+        <div class="flex items-center gap-gutter-xs">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Подключено" class="w-2 h-2 rounded-full bg-success inline-block shrink-0"></span>
+          <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">
+            Адверс-4G · подключено
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <!-- SIM Indicator -->
+        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">sim_card</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">SIM 1</span>
+        </span>
+
+        <!-- Voice Call Toggle (TopBar) -->
+        <button id="btn-call-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Запустить котёл звонком" title="Запустить котёл звонком (демо)" class="w-10 h-10 rounded-full bg-primary-container border border-primary/30 text-primary inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-primary/20">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content (with bottom clearance for sticky Control Dock + NavBar) -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-48">
+
+      <!-- 1. Detailed Hero Telemetry Card -->
+      <section id="hero-status-card" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" aria-label="Статус модема Адверс-4G — нажмите для обновления" class="bg-surface-container border border-outline-variant rounded-card p-gutter-md flex flex-col gap-gutter-sm hover:bg-surface-container-high transition-colors duration-state-change ease-state-change cursor-pointer">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[20px] text-success shrink-0" aria-label="Ошибок нет" role="img" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+            <h2 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">
+              Модем Адверс-4G
+            </h2>
+          </div>
+
+          <span id="heater-status-badge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container shrink-0">
+            <span id="heater-status-text" class="font-label text-label-sm" data-design-text-token="label-sm">ГОТОВ</span>
+          </span>
+        </div>
+
+        <!-- Primary Metrics Row -->
+        <div class="grid grid-cols-2 gap-gutter-md items-center">
+          <div class="flex flex-col">
+            <div class="flex items-baseline gap-gutter-xs">
+              <span class="font-display text-display-lg-mobile text-on-surface tabular-nums" data-design-text-token="display-lg-mobile">-2°</span>
+              <span class="font-title text-title-md text-on-surface-variant" data-design-text-token="title-md">C</span>
+            </div>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              Температура ОЖ
+            </span>
+          </div>
+
+          <div class="bg-success-container/60 border border-success/30 rounded-pill px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-mono text-mono-md text-on-success-container tabular-nums" data-design-text-token="mono-md">12.4 V</span>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                АКБ (≥ 11.8 В)
+              </span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-success shrink-0" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">battery_full</span>
+          </div>
+        </div>
+
+        <!-- Detailed Status Rows + Compact Tap-to-Refresh -->
+        <div class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">thermostat</span>
+              <span class="font-body text-body-sm" data-design-text-token="body-sm">Режим котла</span>
+            </div>
+            <span id="heater-mode-text" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+              Остановлен
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">tune</span>
+              <span class="font-body text-body-sm" data-design-text-token="body-sm">Память котла</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface tabular-nums truncate" data-design-text-token="label-md">
+              85 °C · 20 мин · Авто
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+            <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
+              <span id="last-update-text" class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">
+                16:59:49
+              </span>
+            </div>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">refresh</span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Обновить</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Compact Launch Parameters Card -->
+      <section data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" aria-label="Параметры запуска" class="bg-surface-container border border-outline-variant rounded-card p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">
+            Параметры запуска
+          </h2>
+          <span id="route-hint" class="font-label text-label-sm text-on-surface-variant shrink-0" data-design-text-token="label-sm">
+            По настройкам котла
+          </span>
+        </div>
+
+        <!-- Duration Presets (5..30 min on ONE single row) -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Время работы, мин
+          </span>
+          <div class="grid grid-cols-6 gap-gutter-xs" role="group" aria-label="Время работы, мин">
+            <button type="button" data-duration="5" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="duration-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">5</span>
+            </button>
+            <button type="button" data-duration="10" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="duration-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">10</span>
+            </button>
+            <button type="button" data-duration="15" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="duration-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">15</span>
+            </button>
+            <button type="button" data-duration="20" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="duration-chip h-10 rounded-pill bg-primary-container border border-primary text-on-primary-container inline-flex items-center justify-center transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">20</span>
+            </button>
+            <button type="button" data-duration="25" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="duration-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">25</span>
+            </button>
+            <button type="button" data-duration="30" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="duration-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">30</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Target Temperature Presets -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Целевая температура
+          </span>
+          <div class="grid grid-cols-3 gap-gutter-sm" role="group" aria-label="Целевая температура">
+            <button type="button" data-temp="65" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="temp-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">65 °C</span>
+            </button>
+            <button type="button" data-temp="75" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="temp-chip h-10 rounded-pill bg-surface-container-low border border-outline-variant text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">75 °C</span>
+            </button>
+            <button type="button" data-temp="85" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="temp-chip h-10 rounded-pill bg-primary-container border border-primary text-on-primary-container inline-flex items-center justify-center transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">85 °C</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Interaction Log Card -->
+      <section data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" aria-label="Журнал взаимодействий" class="bg-surface-container border border-outline-variant rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+            Взаимодействия
+          </h2>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Последние 8
+          </span>
+        </div>
+
+        <ul class="flex flex-col gap-gutter-md">
+          <li class="flex items-start gap-gutter-md">
+            <span class="w-9 h-9 rounded-full bg-secondary-container text-secondary inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+            </span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">
+                  Параметры котла
+                </span>
+                <span class="font-mono text-body-sm text-on-surface-variant tabular-nums shrink-0" data-design-text-token="body-sm">
+                  16:59
+                </span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Интернет · Тж 85 °C, 20 мин · Получено
+              </p>
+            </div>
+          </li>
+
+          <li class="flex items-start gap-gutter-md">
+            <span class="w-9 h-9 rounded-full bg-primary-container text-primary inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            </span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs min-w-0">
+                  <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">
+                    Запуск звонком
+                  </span>
+                  <span class="px-gutter-xs py-0.5 rounded-sm bg-surface-container-highest text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">
+                    Демо
+                  </span>
+                </div>
+                <span class="font-mono text-body-sm text-on-surface-variant tabular-nums shrink-0" data-design-text-token="body-sm">
+                  16:42
+                </span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Звонок · Демо · звонок не выполнен
+              </p>
+            </div>
+          </li>
+
+          <li class="flex items-start gap-gutter-md">
+            <span class="w-9 h-9 rounded-full bg-secondary-container text-secondary inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sms</span>
+            </span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">
+                  Ответ модема (SMS)
+                </span>
+                <span class="font-mono text-body-sm text-on-surface-variant tabular-nums shrink-0" data-design-text-token="body-sm">
+                  16:30
+                </span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Остановлен · U=12.4 V · T=-2 °C · Получено
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Fixed Bottom Dock: Always-Visible Primary Controls + NavigationBar -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto bg-surface-container-low border-t border-outline-variant">
+
+      <!-- Always-Visible Control Dock (Channel + Помпа + Single Запуск/Стоп Toggle) -->
+      <section aria-label="Быстрое управление" class="px-page-margin pt-gutter-sm pb-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Канал связи
+          </span>
+          <div class="flex items-center gap-gutter-xs">
+            <span id="sms-balance-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" title="Остаток SMS (экономия включена)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant">
+              <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">sms</span>
+              <span class="font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">125 SMS</span>
+            </span>
+            <span id="channel-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container">
+              <span id="channel-icon" class="material-symbols-outlined text-[14px]" aria-hidden="true">wifi</span>
+              <span id="channel-label" class="font-label text-label-sm" data-design-text-token="label-sm">Интернет</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <button id="btn-pump" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-14 px-gutter-lg rounded-button bg-secondary-container border border-secondary/40 text-on-secondary-container inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-secondary/20 active:scale-[0.99]">
+            <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">air</span>
+            <span id="btn-pump-label" class="font-label text-label-lg" data-design-text-token="label-lg">Помпа</span>
+          </button>
+
+          <button id="btn-heater" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-14 px-gutter-lg rounded-button bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]">
+            <span id="btn-heater-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">local_fire_department</span>
+            <span id="btn-heater-label" class="font-label text-label-lg" data-design-text-token="label-lg">Запуск</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Bottom NavigationBar -->
+      <nav aria-label="Основная навигация" class="border-t border-outline-variant px-gutter-lg py-gutter-sm grid grid-cols-3 gap-gutter-sm bg-surface-container-low">
+        <a href="#control" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-primary">
+          <span class="px-gutter-lg py-gutter-xs rounded-full bg-primary-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">device_thermostat</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Управление</span>
+        </a>
+
+        <a href="#timers" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Таймеры</span>
+        </a>
+
+        <a href="#settings" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Настройки</span>
+        </a>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var selectedDuration = 20;
+      var selectedTemp = 85;
+      var defaultDuration = 20;
+      var defaultTemp = 85;
+      var isHeaterRunning = false;
+
+      var durationChips = document.querySelectorAll('.duration-chip');
+      var tempChips = document.querySelectorAll('.temp-chip');
+      var channelLabel = document.getElementById('channel-label');
+      var channelIcon = document.getElementById('channel-icon');
+      var routeHint = document.getElementById('route-hint');
+      var btnHeater = document.getElementById('btn-heater');
+      var btnHeaterLabel = document.getElementById('btn-heater-label');
+      var btnHeaterIcon = document.getElementById('btn-heater-icon');
+      var statusBadge = document.getElementById('heater-status-badge');
+      var statusText = document.getElementById('heater-status-text');
+      var modeText = document.getElementById('heater-mode-text');
+
+      function updateChannelRoute() {
+        var isDefault = (selectedDuration === defaultDuration && selectedTemp === defaultTemp);
+        if (isDefault) {
+          channelLabel.textContent = 'Интернет';
+          channelIcon.textContent = 'wifi';
+          routeHint.textContent = 'По настройкам котла';
+        } else {
+          channelLabel.textContent = 'SMS';
+          channelIcon.textContent = 'sms';
+          routeHint.textContent = 'Запуск через SMS';
+        }
+      }
+
+      function setChipState(chips, activeVal, attr) {
+        chips.forEach(function (chip) {
+          var val = parseInt(chip.getAttribute(attr), 10);
+          var isSelected = val === activeVal;
+          chip.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          if (isSelected) {
+            chip.className = chip.className
+              .replace('bg-surface-container-low', 'bg-primary-container')
+              .replace('border-outline-variant', 'border-primary')
+              .replace('text-on-surface-variant', 'text-on-primary-container');
+          } else {
+            chip.className = chip.className
+              .replace('bg-primary-container', 'bg-surface-container-low')
+              .replace('border-primary', 'border-outline-variant')
+              .replace('text-on-primary-container', 'text-on-surface-variant');
+          }
+        });
+      }
+
+      durationChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          selectedDuration = parseInt(chip.getAttribute('data-duration'), 10);
+          setChipState(durationChips, selectedDuration, 'data-duration');
+          updateChannelRoute();
+        });
+      });
+
+      tempChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          selectedTemp = parseInt(chip.getAttribute('data-temp'), 10);
+          setChipState(tempChips, selectedTemp, 'data-temp');
+          updateChannelRoute();
+        });
+      });
+
+      btnHeater.addEventListener('click', function () {
+        isHeaterRunning = !isHeaterRunning;
+        if (isHeaterRunning) {
+          btnHeater.className = 'h-14 px-gutter-lg rounded-button bg-error text-on-error inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]';
+          btnHeaterIcon.textContent = 'stop_circle';
+          btnHeaterLabel.textContent = 'Стоп';
+          statusBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container shrink-0';
+          statusText.textContent = 'РАБОТАЕТ';
+          modeText.textContent = 'Нагрев · ' + selectedDuration + ' мин';
+        } else {
+          btnHeater.className = 'h-14 px-gutter-lg rounded-button bg-primary text-on-primary inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]';
+          btnHeaterIcon.textContent = 'local_fire_department';
+          btnHeaterLabel.textContent = 'Запуск';
+          statusBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container shrink-0';
+          statusText.textContent = 'ГОТОВ';
+          modeText.textContent = 'Остановлен';
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>
