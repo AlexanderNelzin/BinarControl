@@ -2,6 +2,7 @@ package com.g61.bianarcontrol.ui.state
 
 enum class AppTab {
     CONTROL,
+    TIMERS,
     SETTINGS,
 }
 
@@ -14,6 +15,13 @@ enum class InteractionChannel {
 enum class InteractionDirection {
     INCOMING,
     OUTGOING,
+}
+
+enum class CommunicationChannel(val label: String) {
+    INTERNET("Интернет"),
+    SMS("SMS"),
+    CALL("Звонок"),
+    OFFLINE("Нет связи"),
 }
 
 data class InteractionLogEntry(
@@ -37,6 +45,10 @@ data class ControlUiState(
     val selectedDuration: Int = 20,
     val selectedTemperature: Int = 75,
     val selectedSim: Int = 1,
+    val communicationChannel: CommunicationChannel = CommunicationChannel.INTERNET,
+    val internetAvailable: Boolean = true,
+    val isConnected: Boolean = true,
+    val isSmsDeliveryPending: Boolean = false,
     val interactionLog: List<InteractionLogEntry> = listOf(
         InteractionLogEntry(
             id = 3,
@@ -89,6 +101,12 @@ data class SettingsUiState(
     val sessionToken: String = "",
     val modemPhone: String = "+7 900 000-00-00",
     val selectedSim: Int = 1,
+    val showRecirculationButton: Boolean = true,
+    val smsEconomyEnabled: Boolean = false,
+    val incomingSmsCount: Int = 0,
+    val remainingSms: String = "",
+    val smsPackageSize: String = "",
+    val smsResetDay: String = "5",
     val boilerMemoryTemperature: Int = 85,
     val boilerTargetTemperature: Int = 75,
     val reheaterMode: ReheaterMode = ReheaterMode.AUTO,

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Thermostat
@@ -42,11 +43,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.g61.bianarcontrol.data.SharedPreferencesCommunicationSettingsStore
 import com.g61.bianarcontrol.data.SharedPreferencesDeviceCredentialsStore
 import com.g61.bianarcontrol.ui.screens.control.ControlActions
 import com.g61.bianarcontrol.ui.screens.control.ControlScreen
 import com.g61.bianarcontrol.ui.screens.settings.SettingsActions
 import com.g61.bianarcontrol.ui.screens.settings.SettingsScreen
+import com.g61.bianarcontrol.ui.screens.timers.TimersScreen
+import com.g61.bianarcontrol.ui.components.LocalScheduleActions
 import com.g61.bianarcontrol.ui.state.AppTab
 import com.g61.bianarcontrol.ui.theme.BianarControlTheme
 import com.g61.bianarcontrol.ui.theme.CardBackground
@@ -105,14 +109,15 @@ fun BianarControlApp(viewModel: BianarControlViewModel = persistentViewModel()) 
                     actions = ControlActions(
                         onDurationSelected = viewModel::selectDuration,
                         onTemperatureSelected = viewModel::selectTemperature,
-                        onStart = viewModel::startHeater,
-                        onStop = viewModel::stopHeater,
+                        onHeaterToggle = viewModel::toggleHeater,
                         onStatus = viewModel::requestStatus,
-                        onPump = viewModel::startPump,
+                        onSmsStatus = viewModel::requestStatusBySms,
+                        onRecirculation = viewModel::startRecirculation,
                         onCallStart = viewModel::startHeaterByCall,
                         onCallStop = viewModel::stopHeaterByCall,
                     ),
                     modifier = Modifier.padding(innerPadding),
+                    showRecirculationButton = state.settings.showRecirculationButton,
                 )
 
                 AppTab.SETTINGS -> SettingsScreen(
@@ -122,16 +127,28 @@ fun BianarControlApp(viewModel: BianarControlViewModel = persistentViewModel()) 
                         onSessionTokenChanged = viewModel::updateSessionToken,
                         onPhoneChanged = viewModel::updateModemPhone,
                         onSimSelected = viewModel::selectSim,
+                        onShowRecirculationChanged = viewModel::setShowRecirculationButton,
+                        onSmsEconomyChanged = viewModel::setSmsEconomyEnabled,
+                        onRemainingSmsChanged = viewModel::updateRemainingSms,
+                        onSmsPackageSizeChanged = viewModel::updateSmsPackageSize,
+                        onSmsResetDayChanged = viewModel::updateSmsResetDay,
                         onBoilerTemperatureChanged = viewModel::updateBoilerTargetTemperature,
                         onReheaterModeSelected = viewModel::selectReheaterMode,
                         onReheaterThresholdChanged = viewModel::updateReheaterThreshold,
                         onReadBoiler = viewModel::readBoilerSettings,
                         onWriteBoiler = viewModel::writeBoilerSettings,
-                        onScheduleEnabledChanged = viewModel::setScheduleEnabled,
-                        onScheduleTimeChanged = viewModel::updateScheduleTime,
-                        onScheduleDurationSelected = viewModel::selectScheduleDuration,
-                        onScheduleDayToggled = viewModel::toggleScheduleDay,
-                        onPing = viewModel::pingModem,
+                        onCheckConnection = viewModel::checkConnectionBySms,
+                    ),
+                    modifier = Modifier.padding(innerPadding),
+                )
+
+                AppTab.TIMERS -> TimersScreen(
+                    state = state.settings,
+                    scheduleActions = LocalScheduleActions(
+                        onEnabledChanged = viewModel::setScheduleEnabled,
+                        onTimeChanged = viewModel::updateScheduleTime,
+                        onDurationSelected = viewModel::selectScheduleDuration,
+                        onDayToggled = viewModel::toggleScheduleDay,
                     ),
                     modifier = Modifier.padding(innerPadding),
                 )
@@ -146,7 +163,10 @@ private fun persistentViewModel(): BianarControlViewModel {
     return viewModel(
         factory = viewModelFactory {
             initializer {
-                BianarControlViewModel(SharedPreferencesDeviceCredentialsStore(context))
+                BianarControlViewModel(
+                    credentialsStore = SharedPreferencesDeviceCredentialsStore(context),
+                    communicationStore = SharedPreferencesCommunicationSettingsStore(context),
+                )
             }
         },
     )
@@ -166,6 +186,8 @@ private fun BianarTopBar(
                 Text(
                     text = if (selectedTab == AppTab.CONTROL) {
                         "Golf 8 • Бинар 5S"
+                    } else if (selectedTab == AppTab.TIMERS) {
+                        "Таймеры"
                     } else {
                         "Настройки"
                     },
@@ -248,6 +270,16 @@ private fun BianarNavigationBar(
                     Icon(Icons.Rounded.Thermostat, contentDescription = null)
                 },
                 label = { Text("Управление") },
+                colors = navigationItemColors(),
+            )
+            NavigationBarItem(
+                selected = selectedTab == AppTab.TIMERS,
+                onClick = { onTabSelected(AppTab.TIMERS) },
+                modifier = Modifier.testTag("timers_tab"),
+                icon = {
+                    Icon(Icons.Rounded.Schedule, contentDescription = null)
+                },
+                label = { Text("Таймеры") },
                 colors = navigationItemColors(),
             )
             NavigationBarItem(

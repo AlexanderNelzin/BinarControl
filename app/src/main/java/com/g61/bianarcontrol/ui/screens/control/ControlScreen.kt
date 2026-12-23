@@ -22,10 +22,14 @@ import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -47,6 +51,7 @@ import com.g61.bianarcontrol.ui.components.BianarCard
 import com.g61.bianarcontrol.ui.components.PresetChip
 import com.g61.bianarcontrol.ui.components.SectionHeading
 import com.g61.bianarcontrol.ui.components.InteractionLogCard
+import com.g61.bianarcontrol.ui.state.CommunicationChannel
 import com.g61.bianarcontrol.ui.state.ControlUiState
 import com.g61.bianarcontrol.ui.theme.BatteryGreen
 import com.g61.bianarcontrol.ui.theme.BatteryGreenSoft
@@ -70,10 +75,10 @@ private val temperatures = listOf(65, 75, 85)
 data class ControlActions(
     val onDurationSelected: (Int) -> Unit = {},
     val onTemperatureSelected: (Int) -> Unit = {},
-    val onStart: () -> Unit = {},
-    val onStop: () -> Unit = {},
+    val onHeaterToggle: () -> Unit = {},
     val onStatus: () -> Unit = {},
-    val onPump: () -> Unit = {},
+    val onSmsStatus: () -> Unit = {},
+    val onRecirculation: () -> Unit = {},
     val onCallStart: () -> Unit = {},
     val onCallStop: () -> Unit = {},
 )
@@ -83,6 +88,7 @@ fun ControlScreen(
     state: ControlUiState,
     actions: ControlActions,
     modifier: Modifier = Modifier,
+    showRecirculationButton: Boolean = true,
 ) {
     LazyColumn(
         modifier = modifier
@@ -97,7 +103,7 @@ fun ControlScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            HeroStatusCard(state = state)
+            HeroStatusCard(state = state, onSmsStatus = actions.onSmsStatus)
         }
         item {
             BianarCard {
@@ -137,40 +143,90 @@ fun ControlScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = actions.onStart,
+            Column {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = HeatingOrange,
-                        contentColor = Graphite,
-                    ),
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Старт", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Канал связи",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary,
+                    )
+                    ChannelBadge(
+                        channel = state.communicationChannel,
+                        deliveryPending = state.isSmsDeliveryPending,
+                    )
                 }
-                OutlinedButton(
-                    onClick = actions.onStop,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, CardBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                ) {
-                    Icon(Icons.Rounded.Stop, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Стоп", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (showRecirculationButton) {
+                        Button(
+                            onClick = actions.onRecirculation,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .testTag("recirculation_button"),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PumpBlueSoft,
+                                contentColor = PumpBlue,
+                            ),
+                            border = BorderStroke(1.dp, PumpBlue.copy(alpha = 0.35f)),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Air,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Рециркуляция",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = actions.onHeaterToggle,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                            .testTag("heater_toggle"),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (state.isHeaterRunning) ErrorRed else HeatingOrange,
+                            contentColor = if (state.isHeaterRunning) Color.White else Graphite,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = if (state.isHeaterRunning) {
+                                Icons.Rounded.Stop
+                            } else {
+                                Icons.Rounded.LocalFireDepartment
+                            },
+                            contentDescription = null,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (state.isHeaterRunning) "Остановить" else "Запустить",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
                 }
             }
         }
         item {
             BianarCard {
-                SectionHeading(title = "Управление звонком", trailing = "DTMF")
+                SectionHeading(
+                    title = "Управление звонком",
+                    trailing = if (state.communicationChannel == CommunicationChannel.CALL) {
+                        "Активный резерв"
+                    } else {
+                        "DTMF"
+                    },
+                )
                 Row(
                     modifier = Modifier.padding(top = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -222,44 +278,22 @@ fun ControlScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = actions.onStatus,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, CardBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Статус", style = MaterialTheme.typography.labelLarge)
-                }
-                Button(
-                    onClick = actions.onPump,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PumpBlueSoft,
-                        contentColor = PumpBlue,
-                    ),
-                    border = BorderStroke(1.dp, PumpBlue.copy(alpha = 0.35f)),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Air,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Помпа", style = MaterialTheme.typography.labelLarge)
-                }
+            OutlinedButton(
+                onClick = actions.onStatus,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, CardBorder),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Обновить статус", style = MaterialTheme.typography.labelLarge)
             }
         }
         item {
@@ -269,7 +303,10 @@ fun ControlScreen(
 }
 
 @Composable
-private fun HeroStatusCard(state: ControlUiState) {
+private fun HeroStatusCard(
+    state: ControlUiState,
+    onSmsStatus: () -> Unit,
+) {
     BianarCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -280,7 +317,10 @@ private fun HeroStatusCard(state: ControlUiState) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
-                        .background(BatteryGreen, CircleShape),
+                        .background(
+                            if (state.isConnected) BatteryGreen else ErrorRed,
+                            CircleShape,
+                        ),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -291,13 +331,25 @@ private fun HeroStatusCard(state: ControlUiState) {
             }
             Surface(
                 shape = CircleShape,
-                color = if (state.isHeaterRunning) HeatingOrangeSoft else BatteryGreenSoft,
+                color = when {
+                    !state.isConnected -> ErrorRedSoft
+                    state.isHeaterRunning -> HeatingOrangeSoft
+                    else -> BatteryGreenSoft
+                },
             ) {
                 Text(
-                    text = if (state.isHeaterRunning) "РАБОТАЕТ" else "ГОТОВ",
+                    text = when {
+                        !state.isConnected -> "ОФЛАЙН"
+                        state.isHeaterRunning -> "РАБОТАЕТ"
+                        else -> "ГОТОВ"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (state.isHeaterRunning) HeatingOrange else BatteryGreen,
+                    color = when {
+                        !state.isConnected -> ErrorRed
+                        state.isHeaterRunning -> HeatingOrange
+                        else -> BatteryGreen
+                    },
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
@@ -400,7 +452,11 @@ private fun HeroStatusCard(state: ControlUiState) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
+                    imageVector = if (state.error == null) {
+                        Icons.Rounded.CheckCircle
+                    } else {
+                        Icons.Rounded.Error
+                    },
                     contentDescription = null,
                     tint = if (state.error == null) BatteryGreen else ErrorRed,
                     modifier = Modifier.size(18.dp),
@@ -412,6 +468,68 @@ private fun HeroStatusCard(state: ControlUiState) {
                     color = if (state.error == null) BatteryGreen else ErrorRed,
                 )
             }
+        }
+        if (!state.isConnected) {
+            OutlinedButton(
+                onClick = onSmsStatus,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .testTag("sms_status_button"),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, PumpBlue.copy(alpha = 0.4f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = PumpBlue),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Sms,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Обновить по SMS", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelBadge(
+    channel: CommunicationChannel,
+    deliveryPending: Boolean,
+) {
+    val color = when (channel) {
+        CommunicationChannel.INTERNET -> PumpBlue
+        CommunicationChannel.SMS -> WarningYellow
+        CommunicationChannel.CALL -> HeatingOrange
+        CommunicationChannel.OFFLINE -> ErrorRed
+    }
+    val icon = when (channel) {
+        CommunicationChannel.INTERNET -> Icons.Rounded.Wifi
+        CommunicationChannel.SMS -> Icons.Rounded.Sms
+        CommunicationChannel.CALL -> Icons.Rounded.Call
+        CommunicationChannel.OFFLINE -> Icons.Rounded.LinkOff
+    }
+    Surface(
+        shape = CircleShape,
+        color = color.copy(alpha = 0.12f),
+        modifier = Modifier.testTag("channel_indicator"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = "Текущий канал: ${channel.label}",
+                tint = color,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = if (deliveryPending) "SMS · доставка…" else channel.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = color,
+            )
         }
     }
 }

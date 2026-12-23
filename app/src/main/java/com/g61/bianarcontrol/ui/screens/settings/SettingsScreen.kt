@@ -1,13 +1,10 @@
 package com.g61.bianarcontrol.ui.screens.settings
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,22 +12,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VpnKey
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -46,37 +40,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.g61.bianarcontrol.ui.components.BianarCard
 import com.g61.bianarcontrol.ui.components.PresetChip
 import com.g61.bianarcontrol.ui.components.SectionHeading
 import com.g61.bianarcontrol.ui.state.ReheaterMode
 import com.g61.bianarcontrol.ui.state.SettingsUiState
-import com.g61.bianarcontrol.ui.state.WeekDay
 import com.g61.bianarcontrol.ui.theme.BatteryGreen
 import com.g61.bianarcontrol.ui.theme.BianarControlTheme
-import com.g61.bianarcontrol.ui.theme.CardBackground
 import com.g61.bianarcontrol.ui.theme.CardBorder
 import com.g61.bianarcontrol.ui.theme.Graphite
 import com.g61.bianarcontrol.ui.theme.HeatingOrange
@@ -86,7 +71,6 @@ import com.g61.bianarcontrol.ui.theme.PumpBlueSoft
 import com.g61.bianarcontrol.ui.theme.TextPrimary
 import com.g61.bianarcontrol.ui.theme.TextSecondary
 import com.g61.bianarcontrol.ui.theme.TextMuted
-import java.util.Locale
 import kotlin.math.roundToInt
 
 data class SettingsActions(
@@ -94,16 +78,17 @@ data class SettingsActions(
     val onSessionTokenChanged: (String) -> Unit = {},
     val onPhoneChanged: (String) -> Unit = {},
     val onSimSelected: (Int) -> Unit = {},
+    val onShowRecirculationChanged: (Boolean) -> Unit = {},
+    val onSmsEconomyChanged: (Boolean) -> Unit = {},
+    val onRemainingSmsChanged: (String) -> Unit = {},
+    val onSmsPackageSizeChanged: (String) -> Unit = {},
+    val onSmsResetDayChanged: (String) -> Unit = {},
     val onBoilerTemperatureChanged: (Int) -> Unit = {},
     val onReheaterModeSelected: (ReheaterMode) -> Unit = {},
     val onReheaterThresholdChanged: (Int) -> Unit = {},
     val onReadBoiler: () -> Unit = {},
     val onWriteBoiler: () -> Unit = {},
-    val onScheduleEnabledChanged: (Boolean) -> Unit = {},
-    val onScheduleTimeChanged: (Int, Int) -> Unit = { _, _ -> },
-    val onScheduleDurationSelected: (Int) -> Unit = {},
-    val onScheduleDayToggled: (WeekDay) -> Unit = {},
-    val onPing: () -> Unit = {},
+    val onCheckConnection: () -> Unit = {},
 )
 
 @Composable
@@ -112,8 +97,6 @@ fun SettingsScreen(
     actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
-    var showTimeEditor by remember { mutableStateOf(false) }
-
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -133,18 +116,14 @@ fun SettingsScreen(
             ConnectionCard(state = state, actions = actions)
         }
         item {
+            CommunicationSettingsCard(state = state, actions = actions)
+        }
+        item {
             BoilerSettingsCard(state = state, actions = actions)
         }
         item {
-            ScheduleCard(
-                state = state,
-                actions = actions,
-                onTimeClick = { showTimeEditor = true },
-            )
-        }
-        item {
             OutlinedButton(
-                onClick = actions.onPing,
+                onClick = actions.onCheckConnection,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -167,17 +146,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showTimeEditor) {
-        TimeEditorDialog(
-            initialHour = state.scheduleHour,
-            initialMinute = state.scheduleMinute,
-            onDismiss = { showTimeEditor = false },
-            onConfirm = { hour, minute ->
-                actions.onScheduleTimeChanged(hour, minute)
-                showTimeEditor = false
-            },
-        )
-    }
 }
 
 @Composable
@@ -309,6 +277,172 @@ private fun ConnectionCard(state: SettingsUiState, actions: SettingsActions) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CommunicationSettingsCard(state: SettingsUiState, actions: SettingsActions) {
+    BianarCard {
+        SectionHeading(title = "Управление и SMS", trailing = "Резервные каналы")
+        Text(
+            text = "Приоритет: интернет → SMS с подтверждением доставки → звонок.",
+            style = MaterialTheme.typography.labelMedium,
+            color = TextSecondary,
+            modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
+        )
+        SettingSwitchRow(
+            title = "Кнопка рециркуляции",
+            subtitle = "Показывать слева от кнопки нагрева",
+            checked = state.showRecirculationButton,
+            onCheckedChange = actions.onShowRecirculationChanged,
+            modifier = Modifier.testTag("recirculation_setting"),
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 14.dp),
+            color = CardBorder,
+        )
+        SettingSwitchRow(
+            title = "Экономия SMS",
+            subtitle = if (state.smsEconomyEnabled) {
+                "Без ответных SMS и автоматического запроса статуса. Обновление — только вручную."
+            } else {
+                "Ответные SMS разрешены. Период автоматического обновления будет выбран позже."
+            },
+            checked = state.smsEconomyEnabled,
+            onCheckedChange = actions.onSmsEconomyChanged,
+            modifier = Modifier.testTag("sms_economy_setting"),
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 16.dp),
+            color = CardBorder,
+        )
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = PumpBlueSoft,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("incoming_sms_counter"),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Sms,
+                    contentDescription = null,
+                    tint = PumpBlue,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Входящие SMS",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = state.incomingSmsCount.toString(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = PumpBlue,
+                )
+            }
+        }
+        OutlinedTextField(
+            value = state.remainingSms,
+            onValueChange = actions.onRemainingSmsChanged,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .testTag("remaining_sms_input"),
+            label = { Text("Остаток SMS") },
+            placeholder = { Text("Введите текущий остаток") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(14.dp),
+            colors = settingsFieldColors(),
+        )
+        if (state.smsEconomyEnabled) {
+            OutlinedTextField(
+                value = state.smsPackageSize,
+                onValueChange = actions.onSmsPackageSizeChanged,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .testTag("sms_package_size_input"),
+                label = { Text("Размер SMS-пакета") },
+                placeholder = { Text("Например, 100") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = RoundedCornerShape(14.dp),
+                colors = settingsFieldColors(),
+            )
+            OutlinedTextField(
+                value = state.smsResetDay,
+                onValueChange = actions.onSmsResetDayChanged,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .testTag("sms_reset_day_input"),
+                label = { Text("День ежемесячного сброса") },
+                placeholder = { Text("1–31") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = RoundedCornerShape(14.dp),
+                colors = settingsFieldColors(),
+            )
+            Text(
+                text = "Демо: пакет и день сброса сохраняются, автоматический расчёт и сброс не выполняются.",
+                style = MaterialTheme.typography.labelMedium,
+                color = TextMuted,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        Text(
+            text = "Остаток по тарифу вводится вручную. Счётчик входящих SMS пополняется при ответах модема.",
+            style = MaterialTheme.typography.labelMedium,
+            color = TextMuted,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = TextPrimary,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = TextSecondary,
+                modifier = Modifier.padding(top = 4.dp, end = 12.dp),
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Graphite,
+                checkedTrackColor = BatteryGreen,
+                uncheckedThumbColor = TextSecondary,
+                uncheckedTrackColor = CardBorder,
+            ),
+        )
     }
 }
 
@@ -450,231 +584,7 @@ private fun TemperatureSlider(
 }
 
 @Composable
-private fun ScheduleCard(
-    state: SettingsUiState,
-    actions: SettingsActions,
-    onTimeClick: () -> Unit,
-) {
-    BianarCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = PumpBlueSoft,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Schedule,
-                    contentDescription = null,
-                    tint = PumpBlue,
-                    modifier = Modifier.padding(10.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Автозапуск",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
-                )
-                Text(
-                    text = "Локальное расписание",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary,
-                )
-            }
-            Switch(
-                checked = state.scheduleEnabled,
-                onCheckedChange = actions.onScheduleEnabledChanged,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Graphite,
-                    checkedTrackColor = BatteryGreen,
-                    uncheckedThumbColor = TextSecondary,
-                    uncheckedTrackColor = CardBorder,
-                ),
-            )
-        }
-        Column(modifier = Modifier.alpha(if (state.scheduleEnabled) 1f else 0.45f)) {
-            OutlinedButton(
-                onClick = onTimeClick,
-                enabled = state.scheduleEnabled,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 20.dp)
-                    .height(72.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, CardBorder),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AccessTime,
-                    contentDescription = null,
-                    tint = PumpBlue,
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = String.format(
-                        Locale.ROOT,
-                        "%02d:%02d",
-                        state.scheduleHour,
-                        state.scheduleMinute,
-                    ),
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "Изменить",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = PumpBlue,
-                )
-            }
-            Text(
-                text = "Дни недели",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary,
-                modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                WeekDay.entries.forEach { day ->
-                    DayChip(
-                        day = day,
-                        selected = day in state.scheduleDays,
-                        enabled = state.scheduleEnabled,
-                        onClick = { actions.onScheduleDayToggled(day) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Text(
-                text = "Длительность запуска",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary,
-                modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(20, 25, 30).forEach { duration ->
-                    PresetChip(
-                        label = "$duration мин",
-                        selected = state.scheduleDuration == duration,
-                        onClick = { actions.onScheduleDurationSelected(duration) },
-                        modifier = Modifier.weight(1f),
-                        accent = PumpBlue,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DayChip(
-    day: WeekDay,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .aspectRatio(1f)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .semantics {
-                contentDescription = day.fullLabel
-                this.selected = selected
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = CircleShape,
-            color = if (selected) PumpBlueSoft else CardBackground,
-            border = BorderStroke(1.dp, if (selected) PumpBlue else CardBorder),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = day.shortLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (selected) PumpBlue else TextSecondary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TimeEditorDialog(
-    initialHour: Int,
-    initialMinute: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (Int, Int) -> Unit,
-) {
-    var hour by remember { mutableIntStateOf(initialHour) }
-    var minute by remember { mutableIntStateOf(initialMinute) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = CardBackground,
-        titleContentColor = TextPrimary,
-        textContentColor = TextSecondary,
-        title = { Text("Время автозапуска") },
-        text = {
-            Column {
-                Text(
-                    text = String.format(Locale.ROOT, "%02d:%02d", hour, minute),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    fontSize = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = HeatingOrange,
-                )
-                Text("Часы: $hour", style = MaterialTheme.typography.labelLarge)
-                Slider(
-                    value = hour.toFloat(),
-                    onValueChange = { hour = it.roundToInt() },
-                    valueRange = 0f..23f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = HeatingOrange,
-                        activeTrackColor = HeatingOrange,
-                        inactiveTrackColor = CardBorder,
-                    ),
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Минуты: $minute", style = MaterialTheme.typography.labelLarge)
-                Slider(
-                    value = minute.toFloat(),
-                    onValueChange = { minute = it.roundToInt() },
-                    valueRange = 0f..59f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = HeatingOrange,
-                        activeTrackColor = HeatingOrange,
-                        inactiveTrackColor = CardBorder,
-                    ),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(hour, minute) }) {
-                Text("Готово", color = HeatingOrange)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Отмена", color = TextSecondary)
-            }
-        },
-    )
-}
-
 @Preview(name = "Настройки", showBackground = true, backgroundColor = 0xFF0E1116, widthDp = 393, heightDp = 852)
-@Composable
 private fun SettingsScreenPreview() {
     BianarControlTheme {
         SettingsScreen(
