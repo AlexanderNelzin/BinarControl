@@ -6,15 +6,37 @@ import com.g61.binarcontrol.ui.state.InteractionDirection
 import com.g61.binarcontrol.ui.state.InteractionLogEntry
 import java.io.File
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Base64
 
 interface DiagnosticLogStore {
     fun loadRecent(limit: Int = UI_ENTRY_LIMIT): List<InteractionLogEntry>
     fun append(entry: InteractionLogEntry): List<InteractionLogEntry>
 
+    /** Replaces an existing entry by ID. An unknown ID is not appended. */
+    fun update(entry: InteractionLogEntry): List<InteractionLogEntry>
+
     companion object {
-        const val UI_ENTRY_LIMIT = 8
+        const val MAX_ENTRIES = 100
+        const val UI_ENTRY_LIMIT = MAX_ENTRIES
     }
+}
+
+internal fun sanitizeDiagnosticEntry(entry: InteractionLogEntry): InteractionLogEntry = entry.copy(
+    title = entry.title.redacted().take(FileDiagnosticLogStore.MAX_FIELD_LENGTH),
+    body = entry.body.redacted().take(FileDiagnosticLogStore.MAX_FIELD_LENGTH),
+    time = entry.time.redacted().take(FileDiagnosticLogStore.MAX_FIELD_LENGTH),
+    status = entry.status.redacted().take(FileDiagnosticLogStore.MAX_FIELD_LENGTH),
+)
+
+private fun String.redacted(): String {
+    var value = replace(Regex("[\\r\\n\\t]"), " ")
+    value = FileDiagnosticLogStore.CREDENTIAL_PATTERN.replace(value, "$1[скрыто]")
+    value = FileDiagnosticLogStore.JSON_ID_PATTERN.replace(value, "\"Id\":\"[скрыто]\"")
+    value = FileDiagnosticLogStore.PLAIN_ID_PATTERN.replace(value, "Id: [скрыто]")
+    value = FileDiagnosticLogStore.PHONE_PATTERN.replace(value, "[номер скрыт]")
+    return FileDiagnosticLogStore.LONG_TOKEN_PATTERN.replace(value, "[токен скрыт]")
 }
 
 class InMemoryDiagnosticLogStore : DiagnosticLogStore {
@@ -22,11 +44,21 @@ class InMemoryDiagnosticLogStore : DiagnosticLogStore {
 
     @Synchronized
     override fun loadRecent(limit: Int): List<InteractionLogEntry> =
-        entries.takeLast(limit).asReversed()
+        if (limit <= 0) emptyList() else entries.takeLast(limit.coerceAtMost(DiagnosticLogStore.MAX_ENTRIES)).asReversed()
 
     @Synchronized
     override fun append(entry: InteractionLogEntry): List<InteractionLogEntry> {
-        entries += entry
+        val safeEntry = sanitizeDiagnosticEntry(entry)
+        val existingIndex = entries.indexOfFirst { it.id == safeEntry.id }
+        if (existingIndex >= 0) entries[existingIndex] = safeEntry else entries += safeEntry
+        trimEntries(entries)
+        return loadRecent()
+    }
+
+    @Synchronized
+    override fun update(entry: InteractionLogEntry): List<InteractionLogEntry> {
+        val existingIndex = entries.indexOfFirst { it.id == entry.id }
+        if (existingIndex >= 0) entries[existingIndex] = sanitizeDiagnosticEntry(entry)
         return loadRecent()
     }
 }
@@ -37,7 +69,6 @@ class InMemoryDiagnosticLogStore : DiagnosticLogStore {
  */
 class FileDiagnosticLogStore(
     private val directory: File,
-    private val maxFileBytes: Long = DEFAULT_MAX_FILE_BYTES,
 ) : DiagnosticLogStore {
     private val logFile = File(directory, FILE_NAME)
     private val backupFile = File(directory, "$FILE_NAME.1")
@@ -45,32 +76,63 @@ class FileDiagnosticLogStore(
     @Synchronized
     override fun loadRecent(limit: Int): List<InteractionLogEntry> {
         if (limit <= 0) return emptyList()
-        return sequenceOf(backupFile, logFile)
-            .filter(File::isFile)
-            .flatMap { file ->
-                runCatching { file.readLines(StandardCharsets.UTF_8).asSequence() }
-                    .getOrDefault(emptySequence())
-            }
-            .mapNotNull(::decode)
-            .toList()
-            .takeLast(limit)
+        return readChronologicalEntries()
+            .takeLast(limit.coerceAtMost(DiagnosticLogStore.MAX_ENTRIES))
             .asReversed()
     }
 
     @Synchronized
     override fun append(entry: InteractionLogEntry): List<InteractionLogEntry> {
-        runCatching {
-            if (!directory.exists()) directory.mkdirs()
-            val safeEntry = entry.sanitized()
-            val line = encode(safeEntry) + "\n"
-            val lineBytes = line.toByteArray(StandardCharsets.UTF_8)
-            if (logFile.isFile && logFile.length() + lineBytes.size > maxFileBytes) {
-                backupFile.delete()
-                logFile.renameTo(backupFile)
-            }
-            logFile.appendBytes(lineBytes)
+        val entries = readChronologicalEntries().toMutableList()
+        val safeEntry = sanitizeDiagnosticEntry(entry)
+        val existingIndex = entries.indexOfFirst { it.id == safeEntry.id }
+        if (existingIndex >= 0) entries[existingIndex] = safeEntry else entries += safeEntry
+        trimEntries(entries)
+        persistSnapshot(entries)
+        return entries.asReversed()
+    }
+
+    @Synchronized
+    override fun update(entry: InteractionLogEntry): List<InteractionLogEntry> {
+        val entries = readChronologicalEntries().toMutableList()
+        val existingIndex = entries.indexOfFirst { it.id == entry.id }
+        if (existingIndex >= 0) {
+            entries[existingIndex] = sanitizeDiagnosticEntry(entry)
+            persistSnapshot(entries)
         }
-        return loadRecent()
+        return entries.asReversed()
+    }
+
+    private fun readChronologicalEntries(): List<InteractionLogEntry> {
+        val byId = linkedMapOf<Int, InteractionLogEntry>()
+        sequenceOf(backupFile, logFile)
+            .filter(File::isFile)
+            .forEach { file ->
+                Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)
+                    .mapNotNull(::decode)
+                    .forEach { byId[it.id] = it }
+            }
+        return byId.values.toList().takeLast(DiagnosticLogStore.MAX_ENTRIES)
+    }
+
+    private fun persistSnapshot(entries: List<InteractionLogEntry>) {
+        Files.createDirectories(directory.toPath())
+        val tempFile = Files.createTempFile(directory.toPath(), "$FILE_NAME.", ".tmp")
+        try {
+            val contents = entries.joinToString(separator = "\n", postfix = if (entries.isEmpty()) "" else "\n") {
+                encode(it)
+            }
+            Files.write(tempFile, contents.toByteArray(StandardCharsets.UTF_8))
+            Files.move(
+                tempFile,
+                logFile.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+            Files.deleteIfExists(backupFile.toPath())
+        } finally {
+            Files.deleteIfExists(tempFile)
+        }
     }
 
     private fun encode(entry: InteractionLogEntry): String =
@@ -101,23 +163,6 @@ class FileDiagnosticLogStore(
         )
     }.getOrNull()
 
-    private fun InteractionLogEntry.sanitized() = copy(
-        title = title.redacted().take(MAX_FIELD_LENGTH),
-        body = body.redacted().take(MAX_FIELD_LENGTH),
-        time = time.redacted().take(MAX_FIELD_LENGTH),
-        status = status.redacted().take(MAX_FIELD_LENGTH),
-    )
-
-    private fun String.redacted(): String {
-        var value = replace(Regex("[\\r\\n\\t]"), " ")
-        value = CREDENTIAL_PATTERN.replace(value, "$1[скрыто]")
-        value = JSON_ID_PATTERN.replace(value, "\"Id\":\"[скрыто]\"")
-        value = PLAIN_ID_PATTERN.replace(value, "Id: [скрыто]")
-        value = PHONE_PATTERN.replace(value, "[номер скрыт]")
-        value = LONG_TOKEN_PATTERN.replace(value, "[токен скрыт]")
-        return value
-    }
-
     private fun base64Encode(value: String): String =
         Base64.getUrlEncoder().withoutPadding()
             .encodeToString(value.toByteArray(StandardCharsets.UTF_8))
@@ -131,7 +176,6 @@ class FileDiagnosticLogStore(
 
         const val FILE_NAME = "diagnostic-events.log"
         const val MAX_FIELD_LENGTH = 240
-        const val DEFAULT_MAX_FILE_BYTES = 256L * 1024
         val CREDENTIAL_PATTERN = Regex(
             "(?i)(pairing|session[-_ ]?token|token|authorization)\\s*[:=]\\s*(\"[^\"]*\"|[^\\s,;]+)",
         )
@@ -139,5 +183,11 @@ class FileDiagnosticLogStore(
         val PLAIN_ID_PATTERN = Regex("(?i)\\bId\\s*[:=]\\s*\\d+")
         val PHONE_PATTERN = Regex("""(?<!\d)\+?\d(?:[\s().-]*\d){9,}(?!\d)""")
         val LONG_TOKEN_PATTERN = Regex("""\b[A-Za-z0-9_-]{32,}\b""")
+    }
+}
+
+private fun trimEntries(entries: MutableList<InteractionLogEntry>) {
+    if (entries.size > DiagnosticLogStore.MAX_ENTRIES) {
+        entries.subList(0, entries.size - DiagnosticLogStore.MAX_ENTRIES).clear()
     }
 }

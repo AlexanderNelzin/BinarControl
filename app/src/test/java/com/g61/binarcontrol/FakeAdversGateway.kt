@@ -45,7 +45,11 @@ internal class FakeAdversGateway : AdversGateway {
     var requestedSettingsToken: String? = null
     var settingsRequests = 0
     var acceptCommands = true
+    var autoRespondValidation = true
     val sentCommands = mutableListOf<HeaterCommand>()
+    val validationCallbacks = mutableListOf<(SessionValidationResult) -> Unit>()
+    val settingsCallbacks = mutableListOf<(SettingsFetchResult) -> Unit>()
+    val listeners = mutableListOf<(AdversGatewayEvent) -> Unit>()
 
     private var listener: ((AdversGatewayEvent) -> Unit)? = null
 
@@ -57,13 +61,15 @@ internal class FakeAdversGateway : AdversGateway {
         validatedDeviceId = deviceId
         validatedSessionToken = sessionToken
         validationAttempts++
-        callback(validationResult)
+        validationCallbacks += callback
+        if (autoRespondValidation) callback(validationResult)
     }
 
     override fun connect(deviceId: String, listener: (AdversGatewayEvent) -> Unit) {
         connectedDeviceId = deviceId
         connectAttempts++
         this.listener = listener
+        listeners += listener
         listener(AdversGatewayEvent.Connected)
     }
 
@@ -85,6 +91,7 @@ internal class FakeAdversGateway : AdversGateway {
         settingsRequests++
         requestedSettingsDeviceId = deviceId
         requestedSettingsToken = sessionToken
+        settingsCallbacks += callback
         callback(settingsResult)
     }
 

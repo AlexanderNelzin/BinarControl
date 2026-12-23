@@ -9,6 +9,7 @@ import com.g61.binarcontrol.data.notification.UnrecognizedSmsNotifier
 import com.g61.binarcontrol.data.network.SessionValidationResult
 import com.g61.binarcontrol.data.network.SettingsFetchResult
 import com.g61.binarcontrol.data.network.BoilerSettings
+import com.g61.binarcontrol.data.network.AdversGatewayEvent
 import com.g61.binarcontrol.data.network.HeaterCommand
 import com.g61.binarcontrol.data.sms.SmsRejectReason
 import com.g61.binarcontrol.ui.BinarControlViewModel
@@ -382,15 +383,20 @@ class BinarControlViewModelTest {
 
         transport.emitSent(dispatchId, partIndex = 0, success = true)
         assertTrue(viewModel.uiState.value.control.interactionLog
-            .any { it.title == "*7.t65#" && it.status.contains("ожидается доставка") })
+            .any { it.title == "Запуск котла по SMS" && it.status.contains("ожидается доставка") })
         transport.emitDelivered(dispatchId, partIndex = 0, success = true)
         transport.emitSent(dispatchId, partIndex = 1, success = true)
         transport.emitDelivered(dispatchId, partIndex = 1, success = true)
 
         val control = viewModel.uiState.value.control
         assertFalse(control.isSmsDeliveryPending)
-        assertTrue(control.interactionLog.any { it.title == "*7.t65#" && it.status == "SMS доставлено" })
-        assertTrue(control.interactionLog.any { it.title == "*1.T20#" && it.status == "SMS доставлено" })
+        assertEquals(
+            2,
+            control.interactionLog.count {
+                it.title == "Запуск котла по SMS" && it.status == "SMS доставлено"
+            },
+        )
+        assertFalse(control.interactionLog.any { it.title.startsWith("*") })
         assertTrue(control.isCommandPending)
         assertFalse(control.isHeaterRunning)
 
@@ -478,8 +484,8 @@ class BinarControlViewModelTest {
         assertEquals(85, state.settings.boilerMemoryTemperature)
         assertEquals(80, state.settings.boilerTargetTemperature)
         assertTrue(state.control.isCommandPending)
-        assertTrue(state.control.interactionLog.any { it.title == "*7.t80#" })
-        assertTrue(state.control.interactionLog.any { it.title == "*7.W2N72#" })
+        assertTrue(state.control.interactionLog.any { it.title == "Запись параметров котла" })
+        assertFalse(state.control.interactionLog.any { it.title.startsWith("*") })
     }
 
     @Test
@@ -602,7 +608,7 @@ class BinarControlViewModelTest {
         assertFalse(state.control.isHeaterRunning)
         assertEquals(InteractionChannel.CALL, call.channel)
         assertEquals("Запуск котла", call.title)
-        assertEquals("+79991234567,,1", call.body)
+        assertEquals("DTMF 1", call.body)
         assertEquals("Демо · звонок не выполнен", call.status)
         assertTrue(state.control.isCommandPending)
 
@@ -615,7 +621,7 @@ class BinarControlViewModelTest {
         state = viewModel.uiState.value
         call = state.control.interactionLog.first()
         assertEquals("Остановка котла", call.title)
-        assertEquals("+79991234567,,0", call.body)
+        assertEquals("DTMF 0", call.body)
     }
 
     @Test
@@ -742,7 +748,7 @@ class BinarControlViewModelTest {
         viewModel.requestStatusBySms()
 
         assertEquals("*4#", transport.sent.single().commands.single())
-        assertEquals("*4#", viewModel.uiState.value.control.interactionLog.first().title)
+        assertEquals("Запрос статуса по SMS", viewModel.uiState.value.control.interactionLog.first().title)
         assertTrue(viewModel.uiState.value.control.isSmsDeliveryPending)
         val dispatchId = transport.sent.single().dispatchId
         transport.emitSent(dispatchId)
@@ -1074,6 +1080,96 @@ class BinarControlViewModelTest {
         assertEquals("ready", control.heaterStage)
         assertEquals(-6, control.temperatureC)
         assertEquals(12.2f, control.batteryVoltage ?: 0f, 0.001f)
+    }
+
+    @Test
+    fun staleHttpAndWebSocket502CallbacksAreLoggedWithoutChangingCurrentState() {
+        val directory = Files.createTempDirectory("binar-stale-502").toFile()
+        try {
+            val credentialsStore = InMemoryDeviceCredentialsStore().apply {
+                save(DeviceCredentials(deviceId = "12345", sessionToken = "test-session-token"))
+            }
+            val gateway = FakeAdversGateway()
+            val logStore = FileDiagnosticLogStore(directory)
+            val viewModel = BinarControlViewModel(
+                credentialsStore = credentialsStore,
+                adversGateway = gateway,
+                diagnosticLogStore = logStore,
+                commandScheduler = FakeCommandScheduler(),
+            )
+            viewModel.connectToDevice()
+            val oldSocketListener = gateway.listeners.single()
+
+            gateway.autoRespondValidation = false
+            viewModel.connectToDevice()
+            val stateBeforeStaleCallbacks =
+                viewModel.uiState.value.control.copy(interactionLog = emptyList())
+            gateway.validationCallbacks.first()(
+                SessionValidationResult(
+                    httpCode = 502,
+                    isValid = false,
+                    message = "Bad Gateway",
+                ),
+            )
+            oldSocketListener(AdversGatewayEvent.Failure("WebSocket lost", httpCode = 502))
+            viewModel.updateDeviceId("67890")
+            gateway.settingsCallbacks.first()(
+                SettingsFetchResult(
+                    httpCode = 502,
+                    isSuccess = false,
+                    message = "Bad Gateway",
+                ),
+            )
+
+            val control = viewModel.uiState.value.control
+            assertEquals(stateBeforeStaleCallbacks, control.copy(interactionLog = emptyList()))
+            assertTrue(
+                control.interactionLog.any {
+                    it.body == "HTTP 502" && it.status.contains("Устаревший ответ")
+                },
+            )
+            assertTrue(
+                control.interactionLog.any {
+                    it.body == "HTTP 502" && it.status.contains("Устаревшая ошибка WebSocket")
+                },
+            )
+            assertTrue(
+                control.interactionLog.any {
+                    it.title == "GET /api/settings/" && it.body == "HTTP 502" &&
+                        it.status.contains("Устаревший ответ")
+                },
+            )
+            val reloaded = FileDiagnosticLogStore(directory).loadRecent()
+            assertTrue(reloaded.any { it.body == "HTTP 502" && it.status.contains("Устаревшая ошибка") })
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun smsDeliveryStatusIsPersistedByUpdatingTheExistingEntry() {
+        val directory = Files.createTempDirectory("binar-sms-status").toFile()
+        try {
+            val logStore = FileDiagnosticLogStore(directory)
+            val transport = FakeSmsTransport()
+            val viewModel = BinarControlViewModel(
+                diagnosticLogStore = logStore,
+                smsTransport = transport,
+                commandScheduler = FakeCommandScheduler(),
+            )
+            viewModel.requestStatusBySms()
+            val dispatchId = transport.sent.single().dispatchId
+            val originalId = viewModel.uiState.value.control.interactionLog.first().id
+            transport.emitSent(dispatchId)
+            transport.emitDelivered(dispatchId)
+
+            val persisted = FileDiagnosticLogStore(directory).loadRecent()
+            assertEquals(1, persisted.size)
+            assertEquals(originalId, persisted.single().id)
+            assertEquals("SMS доставлено", persisted.single().status)
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     @Test

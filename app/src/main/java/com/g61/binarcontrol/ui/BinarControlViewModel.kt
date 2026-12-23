@@ -12,6 +12,7 @@ import com.g61.binarcontrol.data.InMemoryCommunicationSettingsStore
 import com.g61.binarcontrol.data.InMemoryDeviceCredentialsStore
 import com.g61.binarcontrol.data.logging.DiagnosticLogStore
 import com.g61.binarcontrol.data.logging.InMemoryDiagnosticLogStore
+import com.g61.binarcontrol.data.logging.sanitizeDiagnosticEntry
 import com.g61.binarcontrol.data.notification.NoOpUnrecognizedSmsNotifier
 import com.g61.binarcontrol.data.notification.UnrecognizedSmsNotifier
 import com.g61.binarcontrol.data.network.AdversGateway
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -89,15 +91,28 @@ class BinarControlViewModel(
     private var durationSelectedByUser = false
     private var temperatureSelectedByUser = false
     private var pendingSmsPermissionRetry: (() -> Unit)? = null
+    private var diagnosticStorageUnavailable = false
 
     init {
         val credentials = credentialsStore.load()
         val communication = communicationStore.load()
-        val savedInteractions = diagnosticLogStore.loadRecent()
+        val savedInteractions = try {
+            diagnosticLogStore.loadRecent()
+        } catch (_: IOException) {
+            diagnosticStorageUnavailable = true
+            emptyList()
+        }
         interactionIds.set(savedInteractions.maxOfOrNull(InteractionLogEntry::id) ?: 0)
         _uiState.update {
             it.copy(
-                control = it.control.copy(interactionLog = savedInteractions),
+                control = it.control.copy(
+                    interactionLog = savedInteractions,
+                    error = if (diagnosticStorageUnavailable) {
+                        "Не удалось прочитать диагностический журнал"
+                    } else {
+                        it.control.error
+                    },
+                ),
                 settings = it.settings.copy(
                     deviceId = credentials.deviceId,
                     sessionToken = credentials.sessionToken,
@@ -115,10 +130,22 @@ class BinarControlViewModel(
     }
 
     fun selectTab(tab: AppTab) {
+        val previous = _uiState.value.selectedTab
         _uiState.update { it.copy(selectedTab = tab) }
+        if (previous != tab) {
+            recordSettingsAction(
+                title = "Открыт раздел",
+                body = when (tab) {
+                    AppTab.CONTROL -> "Управление"
+                    AppTab.TIMERS -> "Таймеры"
+                    AppTab.SETTINGS -> "Настройки"
+                },
+            )
+        }
     }
 
     fun selectDuration(minutes: Int) {
+        val changed = _uiState.value.control.selectedDuration != minutes
         durationSelectedByUser = true
         _uiState.update { state ->
             val control = state.control.copy(selectedDuration = minutes)
@@ -128,9 +155,11 @@ class BinarControlViewModel(
                 ),
             )
         }
+        if (changed) recordSettingsAction("Выбрана длительность", "${minutes} мин")
     }
 
     fun selectTemperature(temperature: Int) {
+        val changed = _uiState.value.control.selectedTemperature != temperature
         temperatureSelectedByUser = true
         _uiState.update { state ->
             val control = state.control.copy(selectedTemperature = temperature)
@@ -140,6 +169,7 @@ class BinarControlViewModel(
                 ),
             )
         }
+        if (changed) recordSettingsAction("Выбрана температура", "$temperature°C")
     }
 
     fun toggleHeater() {
@@ -330,11 +360,23 @@ class BinarControlViewModel(
         sessionTokenAtRequest: String,
         result: SessionValidationResult,
     ) {
-        if (attemptId != connectionAttemptId) return
+        val isStale = attemptId != connectionAttemptId
         val currentSettings = _uiState.value.settings
-        if (currentSettings.deviceId != deviceId ||
+        val settingsChanged = currentSettings.deviceId != deviceId ||
             currentSettings.sessionToken != sessionTokenAtRequest
-        ) {
+        recordInteraction(
+            channel = InteractionChannel.HTTP,
+            direction = InteractionDirection.INCOMING,
+            title = "GET /api/heaters/info/",
+            body = "HTTP ${result.httpCode}",
+            status = if (isStale || settingsChanged) {
+                "Устаревший ответ · HTTP ${result.httpCode} · состояние не изменено"
+            } else {
+                httpResultSummary(result.httpCode, result.isValid)
+            },
+        )
+        if (isStale) return
+        if (settingsChanged) {
             _uiState.update {
                 it.copy(
                     control = it.control.copy(
@@ -351,13 +393,6 @@ class BinarControlViewModel(
             ?.takeIf(String::isNotBlank)
             ?.let(::updateSessionToken)
 
-        recordInteraction(
-            channel = InteractionChannel.HTTP,
-            direction = InteractionDirection.INCOMING,
-            title = "GET /api/heaters/info/",
-            body = "HTTP ${result.httpCode}",
-            status = result.message,
-        )
         if (!result.isValid) {
             _uiState.update {
                 it.copy(
@@ -386,13 +421,15 @@ class BinarControlViewModel(
             )
         }
         adversGateway.connect(deviceId) { event ->
-            if (attemptId == connectionAttemptId) {
-                handleGatewayEvent(event)
-            }
+            handleGatewayEvent(event, isCurrent = attemptId == connectionAttemptId)
         }
     }
 
-    private fun handleGatewayEvent(event: AdversGatewayEvent) {
+    private fun handleGatewayEvent(event: AdversGatewayEvent, isCurrent: Boolean = true) {
+        if (!isCurrent) {
+            recordStaleGatewayEvent(event)
+            return
+        }
         when (event) {
             AdversGatewayEvent.Connected -> {
                 webSocketActive = true
@@ -462,7 +499,9 @@ class BinarControlViewModel(
                     channel = InteractionChannel.WEBSOCKET,
                     direction = InteractionDirection.INCOMING,
                     title = "WebSocket",
-                    status = event.message,
+                    body = event.httpCode?.let { "HTTP $it" }.orEmpty(),
+                    status = event.httpCode?.let { "HTTP $it · ошибка WebSocket" }
+                        ?: "Ошибка WebSocket",
                 )
                 scheduleReconnect()
             }
@@ -523,7 +562,7 @@ class BinarControlViewModel(
         }
         if (hasStateFields || message.isOnline != null || message.dataCode != null) {
             val safeBody = buildList {
-                message.stage?.let { add("Stage=$it") }
+                message.stage?.let { add("Stage=${mapStage(it).first}") }
                 message.temperatureC?.let { add("Temp_in=${it}°C") }
                 message.voltageDecivolts?.let { add("Voltage=${"%.1f".format(Locale.ROOT, it / 10f)}V") }
             }.joinToString(" · ")
@@ -541,6 +580,48 @@ class BinarControlViewModel(
         }
     }
 
+    private fun recordStaleGatewayEvent(event: AdversGatewayEvent) {
+        val (title, body, status) = when (event) {
+            AdversGatewayEvent.Connected ->
+                Triple("WebSocket", "", "Устаревшее подключение · состояние не изменено")
+            AdversGatewayEvent.Disconnected ->
+                Triple("WebSocket", "", "Устаревшее отключение · состояние не изменено")
+            is AdversGatewayEvent.Failure ->
+                Triple(
+                    "WebSocket",
+                    event.httpCode?.let { "HTTP $it" }.orEmpty(),
+                    event.httpCode?.let {
+                        "Устаревшая ошибка WebSocket · HTTP $it · состояние не изменено"
+                    } ?: "Устаревшая ошибка WebSocket · состояние не изменено",
+                )
+            is AdversGatewayEvent.Message -> {
+                val message = event.value
+                val safeBody = buildList {
+                    message.stage?.let { stage ->
+                        add(mapStage(stage).first)
+                    }
+                    message.temperatureC?.let { add("Температура=${it}°C") }
+                    message.voltageDecivolts?.let {
+                        add("Напряжение=${"%.1f".format(Locale.ROOT, it / 10f)}V")
+                    }
+                    message.dataCode?.let { add("Код=$it") }
+                }.joinToString(" · ")
+                Triple(
+                    "Ответ WebSocket",
+                    safeBody,
+                    "Устаревшее событие · состояние не изменено",
+                )
+            }
+        }
+        recordInteraction(
+            channel = InteractionChannel.WEBSOCKET,
+            direction = InteractionDirection.INCOMING,
+            title = title,
+            body = body,
+            status = status,
+        )
+    }
+
     private fun requestBoilerSettings() {
         val settings = _uiState.value.settings
         if (settings.deviceId.isBlank()) return
@@ -551,22 +632,37 @@ class BinarControlViewModel(
             status = "Запрос установленных параметров котла",
         )
         adversGateway.requestSettings(settings.deviceId, settings.sessionToken) { result ->
-            handleBoilerSettingsResult(settings.deviceId, result)
+            handleBoilerSettingsResult(
+                deviceId = settings.deviceId,
+                sessionTokenAtRequest = settings.sessionToken,
+                result = result,
+            )
         }
     }
 
-    private fun handleBoilerSettingsResult(deviceId: String, result: SettingsFetchResult) {
-        if (_uiState.value.settings.deviceId != deviceId) return
-        result.refreshedSessionToken
-            ?.takeIf(String::isNotBlank)
-            ?.let(::updateSessionToken)
+    private fun handleBoilerSettingsResult(
+        deviceId: String,
+        sessionTokenAtRequest: String,
+        result: SettingsFetchResult,
+    ) {
+        val currentSettings = _uiState.value.settings
+        val isStale = currentSettings.deviceId != deviceId ||
+            currentSettings.sessionToken != sessionTokenAtRequest
         recordInteraction(
             channel = InteractionChannel.HTTP,
             direction = InteractionDirection.INCOMING,
             title = "GET /api/settings/",
             body = "HTTP ${result.httpCode}",
-            status = result.message,
+            status = if (isStale) {
+                "Устаревший ответ · HTTP ${result.httpCode} · состояние не изменено"
+            } else {
+                httpResultSummary(result.httpCode, result.isSuccess)
+            },
         )
+        if (isStale) return
+        result.refreshedSessionToken
+            ?.takeIf(String::isNotBlank)
+            ?.let(::updateSessionToken)
         val settings = result.settings
         if (!result.isSuccess || settings == null) {
             _uiState.update { state ->
@@ -912,6 +1008,22 @@ class BinarControlViewModel(
         appendInteraction(channel, direction, title, body, status, isDemo)
     }
 
+    private fun recordSettingsAction(title: String, body: String = "") {
+        recordInteraction(
+            channel = InteractionChannel.SETTINGS,
+            direction = InteractionDirection.OUTGOING,
+            title = title,
+            body = body,
+            status = "Изменено пользователем",
+        )
+    }
+
+    private fun httpResultSummary(httpCode: Int, succeeded: Boolean): String = when {
+        httpCode == 0 -> "Ошибка соединения"
+        succeeded -> "HTTP $httpCode · успешно"
+        else -> "HTTP $httpCode · ошибка"
+    }
+
     private fun appendInteraction(
         channel: InteractionChannel,
         direction: InteractionDirection,
@@ -920,7 +1032,7 @@ class BinarControlViewModel(
         status: String,
         isDemo: Boolean = false,
     ): Int {
-        val entry = InteractionLogEntry(
+        val entry = sanitizeDiagnosticEntry(InteractionLogEntry(
             id = interactionIds.incrementAndGet(),
             channel = channel,
             direction = direction,
@@ -929,14 +1041,54 @@ class BinarControlViewModel(
             time = nowLabel(),
             status = status,
             isDemo = isDemo,
-        )
-        val persisted = diagnosticLogStore.append(entry)
+        ))
+        val persisted = try {
+            diagnosticLogStore.append(entry).also { diagnosticStorageUnavailable = false }
+        } catch (_: IOException) {
+            diagnosticStorageUnavailable = true
+            null
+        }
         _uiState.update { state ->
-            val existingById = state.control.interactionLog.associateBy(InteractionLogEntry::id)
-            val merged = persisted.map { item -> existingById[item.id] ?: item }
-            state.copy(control = state.control.copy(interactionLog = merged))
+            val entries = persisted ?: (listOf(entry) + state.control.interactionLog.filterNot {
+                it.id == entry.id
+            }).take(DiagnosticLogStore.MAX_ENTRIES)
+            state.copy(
+                control = state.control.copy(
+                    interactionLog = entries,
+                    error = diagnosticStorageError(state.control.error),
+                ),
+            )
         }
         return entry.id
+    }
+
+    private fun updateInteraction(entry: InteractionLogEntry) {
+        val safeEntry = sanitizeDiagnosticEntry(entry)
+        val persisted = try {
+            diagnosticLogStore.update(safeEntry).also { diagnosticStorageUnavailable = false }
+        } catch (_: IOException) {
+            diagnosticStorageUnavailable = true
+            null
+        }
+        _uiState.update { state ->
+            val updated = persisted ?: state.control.interactionLog.map {
+                if (it.id == safeEntry.id) safeEntry else it
+            }
+            state.copy(
+                control = state.control.copy(
+                    interactionLog = updated,
+                    error = diagnosticStorageError(state.control.error),
+                ),
+            )
+        }
+    }
+
+    private fun diagnosticStorageError(currentError: String?): String? = when {
+        !diagnosticStorageUnavailable &&
+            currentError in DIAGNOSTIC_STORAGE_ERRORS -> null
+        diagnosticStorageUnavailable && currentError == null ->
+            "Не удалось сохранить диагностический журнал"
+        else -> currentError
     }
 
     /** Ручной запрос статуса разрешён даже при включённой экономии SMS. */
@@ -959,11 +1111,12 @@ class BinarControlViewModel(
         if (!ensureNoPendingCommand()) return
         val settings = _uiState.value.settings
         val dispatchId = dispatchIds.incrementAndGet()
-        val entryIds = commands.map { command ->
+        val entryIds = commands.mapIndexed { index, _ ->
             appendInteraction(
                 channel = InteractionChannel.SMS,
                 direction = InteractionDirection.OUTGOING,
-                title = command,
+                title = lockLabel,
+                body = if (commands.size > 1) "Сообщение ${index + 1} из ${commands.size}" else "",
                 status = SMS_SENDING_STATUS,
             )
         }
@@ -1134,33 +1287,17 @@ class BinarControlViewModel(
         dispatch.timeout?.cancel()
         dispatch.timeout = null
         if (remainingStatus.isNotBlank()) {
-            _uiState.update { state ->
-                state.copy(
-                    control = state.control.copy(
-                        interactionLog = state.control.interactionLog.map { entry ->
-                            if (entry.id in dispatch.entryIds && entry.status.isPendingSmsStatus()) {
-                                entry.copy(status = remainingStatus)
-                            } else {
-                                entry
-                            }
-                        },
-                    ),
-                )
-            }
+            val pendingEntryIds = _uiState.value.control.interactionLog
+                .filter { it.id in dispatch.entryIds && it.status.isPendingSmsStatus() }
+                .map(InteractionLogEntry::id)
+            pendingEntryIds.forEach { updateSmsEntry(it, remainingStatus) }
         }
         recomputeSmsPending()
     }
 
     private fun updateSmsEntry(entryId: Int, status: String) {
-        _uiState.update { state ->
-            state.copy(
-                control = state.control.copy(
-                    interactionLog = state.control.interactionLog.map { entry ->
-                        if (entry.id == entryId) entry.copy(status = status) else entry
-                    },
-                ),
-            )
-        }
+        val entry = _uiState.value.control.interactionLog.firstOrNull { it.id == entryId } ?: return
+        updateInteraction(entry.copy(status = status))
     }
 
     private fun recomputeSmsPending() {
@@ -1297,26 +1434,42 @@ class BinarControlViewModel(
     }
 
     fun selectSim(simSlot: Int) {
+        val changed = _uiState.value.settings.selectedSim != simSlot
         _uiState.update {
             it.copy(
                 control = it.control.copy(selectedSim = simSlot),
                 settings = it.settings.copy(selectedSim = simSlot),
             )
         }
+        if (changed) recordSettingsAction("Выбрана SIM", "Слот $simSlot")
     }
 
     fun setShowRecirculationButton(show: Boolean) {
+        val changed = _uiState.value.settings.showRecirculationButton != show
         _uiState.update {
             it.copy(settings = it.settings.copy(showRecirculationButton = show))
         }
         persistCommunicationSettings()
+        if (changed) {
+            recordSettingsAction(
+                title = "Кнопка рециркуляции",
+                body = if (show) "Включена" else "Выключена",
+            )
+        }
     }
 
     fun setSmsEconomyEnabled(enabled: Boolean) {
+        val changed = _uiState.value.settings.smsEconomyEnabled != enabled
         _uiState.update {
             it.copy(settings = it.settings.copy(smsEconomyEnabled = enabled))
         }
         persistCommunicationSettings()
+        if (changed) {
+            recordSettingsAction(
+                title = "Экономия SMS",
+                body = if (enabled) "Включена" else "Выключена",
+            )
+        }
     }
 
     fun updateRemainingSms(value: String) {
@@ -1534,24 +1687,42 @@ class BinarControlViewModel(
     }
 
     fun setScheduleEnabled(enabled: Boolean) {
+        val changed = _uiState.value.settings.scheduleEnabled != enabled
         _uiState.update {
             it.copy(settings = it.settings.copy(scheduleEnabled = enabled))
+        }
+        if (changed) {
+            recordSettingsAction(
+                title = "Расписание",
+                body = if (enabled) "Включено" else "Выключено",
+            )
         }
     }
 
     fun updateScheduleTime(hour: Int, minute: Int) {
+        val changed = _uiState.value.settings.scheduleHour != hour ||
+            _uiState.value.settings.scheduleMinute != minute
         _uiState.update {
             it.copy(settings = it.settings.copy(scheduleHour = hour, scheduleMinute = minute))
+        }
+        if (changed) {
+            recordSettingsAction(
+                title = "Время расписания",
+                body = "%02d:%02d".format(Locale.ROOT, hour, minute),
+            )
         }
     }
 
     fun selectScheduleDuration(minutes: Int) {
+        val changed = _uiState.value.settings.scheduleDuration != minutes
         _uiState.update {
             it.copy(settings = it.settings.copy(scheduleDuration = minutes))
         }
+        if (changed) recordSettingsAction("Длительность расписания", "${minutes} мин")
     }
 
     fun toggleScheduleDay(day: WeekDay) {
+        val selected = day !in _uiState.value.settings.scheduleDays
         _uiState.update {
             val days = it.settings.scheduleDays
             it.copy(
@@ -1560,6 +1731,10 @@ class BinarControlViewModel(
                 ),
             )
         }
+        recordSettingsAction(
+            title = "День расписания",
+            body = "${day.name} ${if (selected) "добавлен" else "удалён"}",
+        )
     }
 
     fun checkConnectionBySms() {
@@ -1644,12 +1819,11 @@ class BinarControlViewModel(
         message: String,
     ) {
         if (!ensureNoPendingCommand()) return
-        val phone = _uiState.value.settings.modemPhone.filter { it.isDigit() || it == '+' }
         appendInteraction(
             channel = InteractionChannel.CALL,
             direction = InteractionDirection.OUTGOING,
             title = title,
-            body = "$phone,,$dtmf",
+            body = "DTMF $dtmf",
             status = "Демо · звонок не выполнен",
             isDemo = true,
         )
@@ -1693,6 +1867,10 @@ class BinarControlViewModel(
         const val SMS_SENDING_STATUS = "SMS · отправка…"
         const val UNRECOGNIZED_SMS_PREVIEW_TITLE = "Нераспознанный ответ модема:"
         const val MAX_UNRECOGNIZED_SMS_PREVIEW_CHARS = 500
+        val DIAGNOSTIC_STORAGE_ERRORS = setOf(
+            "Не удалось прочитать диагностический журнал",
+            "Не удалось сохранить диагностический журнал",
+        )
         val RECONNECT_DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L, 20_000L, 30_000L)
         val CONTROL_ALLOWED_STAGES = setOf("ready", "stop", "work", "circulation")
         val ALL_KNOWN_STAGES = setOf("ready", "stop", "work", "circulation", "wait", "blocking")

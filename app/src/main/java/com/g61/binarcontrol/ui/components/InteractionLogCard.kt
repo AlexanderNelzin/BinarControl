@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -153,6 +154,7 @@ private fun InteractionLogEntry.icon(): ImageVector = when (channel) {
     InteractionChannel.CALL -> Icons.Rounded.Call
     InteractionChannel.HTTP -> Icons.Rounded.Cloud
     InteractionChannel.WEBSOCKET -> Icons.Rounded.Cloud
+    InteractionChannel.SETTINGS -> Icons.Rounded.Settings
 }
 
 private fun InteractionLogEntry.contentDescription(): String = when (channel) {
@@ -165,4 +167,5 @@ private fun InteractionLogEntry.contentDescription(): String = when (channel) {
     InteractionChannel.CALL -> "Исходящий звонок"
     InteractionChannel.HTTP -> "HTTP-вызов"
     InteractionChannel.WEBSOCKET -> "WebSocket"
+    InteractionChannel.SETTINGS -> "Действие в настройках"
 }

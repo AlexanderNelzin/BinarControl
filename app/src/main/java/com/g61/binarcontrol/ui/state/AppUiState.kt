@@ -11,6 +11,7 @@ enum class InteractionChannel {
     CALL,
     HTTP,
     WEBSOCKET,
+    SETTINGS,
 }
 
 enum class InteractionDirection {

@@ -239,7 +239,12 @@ class OkHttpAdversGateway(
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                     this@OkHttpAdversGateway.webSocket = null
-                    listener(AdversGatewayEvent.Failure("WebSocket-соединение потеряно"))
+                    listener(
+                        AdversGatewayEvent.Failure(
+                            message = "WebSocket-соединение потеряно",
+                            httpCode = response?.code,
+                        ),
+                    )
                 }
             },
         )

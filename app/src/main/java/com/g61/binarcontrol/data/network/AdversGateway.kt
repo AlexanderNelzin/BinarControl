@@ -52,7 +52,7 @@ sealed interface AdversGatewayEvent {
     data object Connected : AdversGatewayEvent
     data object Disconnected : AdversGatewayEvent
     data class Message(val value: AdversServerMessage) : AdversGatewayEvent
-    data class Failure(val message: String) : AdversGatewayEvent
+    data class Failure(val message: String, val httpCode: Int? = null) : AdversGatewayEvent
 }
 
 interface AdversGateway {
