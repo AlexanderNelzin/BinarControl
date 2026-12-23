@@ -1,12 +1,20 @@
 package com.g61.binarcontrol
 
+import com.g61.binarcontrol.data.CommunicationSettingsStore
 import com.g61.binarcontrol.data.DeviceCredentials
+import com.g61.binarcontrol.data.InMemoryCommunicationSettingsStore
 import com.g61.binarcontrol.data.InMemoryDeviceCredentialsStore
+import com.g61.binarcontrol.data.CommandScheduler
 import com.g61.binarcontrol.data.network.AdversGateway
 import com.g61.binarcontrol.data.network.AdversGatewayEvent
 import com.g61.binarcontrol.data.network.AdversServerMessage
+import com.g61.binarcontrol.data.network.BoilerSettings
 import com.g61.binarcontrol.data.network.HeaterCommand
 import com.g61.binarcontrol.data.network.SessionValidationResult
+import com.g61.binarcontrol.data.network.SettingsFetchResult
+import com.g61.binarcontrol.data.sms.SmsTransport
+import com.g61.binarcontrol.data.timer.RecirculationForegroundServiceController
+import com.g61.binarcontrol.data.timer.NoOpRecirculationForegroundServiceController
 import com.g61.binarcontrol.ui.BinarControlViewModel
 
 internal class FakeAdversGateway : AdversGateway {
@@ -15,10 +23,27 @@ internal class FakeAdversGateway : AdversGateway {
         isValid = true,
         message = "REST-проверка успешна",
     )
+    var settingsResult = SettingsFetchResult(
+        httpCode = 200,
+        isSuccess = true,
+        message = "Настройки котла получены",
+        settings = BoilerSettings(
+            workTimeMinutes = 20,
+            preheaterTemperatureC = 75,
+            warmupMode = "auto",
+            warmupTemperatureC = 70,
+            furnaceTemperatureC = 85,
+        ),
+    )
     var validatedDeviceId: String? = null
     var validatedSessionToken: String? = null
+    var validationAttempts = 0
+    var connectAttempts = 0
     var connectedDeviceId: String? = null
     var requestedStateDeviceId: String? = null
+    var requestedSettingsDeviceId: String? = null
+    var requestedSettingsToken: String? = null
+    var settingsRequests = 0
     var acceptCommands = true
     val sentCommands = mutableListOf<HeaterCommand>()
 
@@ -31,11 +56,13 @@ internal class FakeAdversGateway : AdversGateway {
     ) {
         validatedDeviceId = deviceId
         validatedSessionToken = sessionToken
+        validationAttempts++
         callback(validationResult)
     }
 
     override fun connect(deviceId: String, listener: (AdversGatewayEvent) -> Unit) {
         connectedDeviceId = deviceId
+        connectAttempts++
         this.listener = listener
         listener(AdversGatewayEvent.Connected)
     }
@@ -50,6 +77,17 @@ internal class FakeAdversGateway : AdversGateway {
         return acceptCommands
     }
 
+    override fun requestSettings(
+        deviceId: String,
+        sessionToken: String,
+        callback: (SettingsFetchResult) -> Unit,
+    ) {
+        settingsRequests++
+        requestedSettingsDeviceId = deviceId
+        requestedSettingsToken = sessionToken
+        callback(settingsResult)
+    }
+
     override fun disconnect() {
         listener = null
         connectedDeviceId = null
@@ -59,6 +97,7 @@ internal class FakeAdversGateway : AdversGateway {
         stage: String,
         temperatureC: Int? = null,
         voltageDecivolts: Int? = null,
+        lastActivity: String? = null,
     ) {
         listener?.invoke(
             AdversGatewayEvent.Message(
@@ -66,6 +105,7 @@ internal class FakeAdversGateway : AdversGateway {
                     stage = stage,
                     temperatureC = temperatureC,
                     voltageDecivolts = voltageDecivolts,
+                    lastActivity = lastActivity,
                 ),
             ),
         )
@@ -84,13 +124,26 @@ internal class FakeAdversGateway : AdversGateway {
     }
 }
 
-internal fun connectedViewModel(gateway: FakeAdversGateway): BinarControlViewModel {
+internal fun connectedViewModel(
+    gateway: FakeAdversGateway,
+    smsTransport: SmsTransport? = null,
+    scheduler: CommandScheduler? = null,
+    communicationStore: CommunicationSettingsStore = InMemoryCommunicationSettingsStore(),
+    recirculationServiceController: RecirculationForegroundServiceController =
+        NoOpRecirculationForegroundServiceController,
+    nowMs: () -> Long = { System.currentTimeMillis() },
+): BinarControlViewModel {
     val credentialsStore = InMemoryDeviceCredentialsStore().apply {
         save(DeviceCredentials(deviceId = "12345", sessionToken = "test-session-token"))
     }
     return BinarControlViewModel(
         credentialsStore = credentialsStore,
+        communicationStore = communicationStore,
         adversGateway = gateway,
+        smsTransport = smsTransport ?: com.g61.binarcontrol.data.sms.UnavailableSmsTransport,
+        commandScheduler = scheduler ?: FakeCommandScheduler(),
+        recirculationServiceController = recirculationServiceController,
+        nowMs = nowMs,
     ).also {
         it.connectToDevice()
         gateway.emitStage(stage = "ready")

@@ -56,6 +56,8 @@ data class ControlUiState(
     val canControl: Boolean = false,
     val isCommandPending: Boolean = false,
     val isSmsDeliveryPending: Boolean = false,
+    val isStartViaSms: Boolean = false,
+    val recirculationRemainingSeconds: Long? = null,
     val interactionLog: List<InteractionLogEntry> = emptyList(),
 )
 
@@ -90,6 +92,9 @@ data class SettingsUiState(
     val boilerTargetTemperature: Int = 75,
     val reheaterMode: ReheaterMode = ReheaterMode.AUTO,
     val reheaterThreshold: Int = 70,
+    val installedBoilerWorkTimeMinutes: Int? = 20,
+    val installedWorkTimeUnlimited: Boolean = false,
+    val installedBoilerTargetTemperature: Int = 75,
     val scheduleEnabled: Boolean = true,
     val scheduleHour: Int = 7,
     val scheduleMinute: Int = 30,
@@ -108,4 +113,5 @@ data class AppUiState(
     val control: ControlUiState = ControlUiState(),
     val settings: SettingsUiState = SettingsUiState(),
     val demoMessage: String? = null,
+    val smsPermissionRequestId: Long = 0,
 )

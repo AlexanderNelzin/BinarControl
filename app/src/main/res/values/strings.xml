@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Бинар Контроль</string>
+    <string name="recirculation_notification_channel">Таймер помпы</string>
+    <string name="recirculation_notification_description">Показывает режим и оставшееся время работы.</string>
+    <string name="recirculation_notification_title">Режим: Рециркуляция</string>
+    <string name="recirculation_waiting_notification">Ожидание запуска · %1$d мин</string>
+    <string name="recirculation_remaining_notification">Осталось %1$s</string>
+    <string name="recirculation_stopping_notification">Время вышло · ожидается остановка</string>
+    <string name="unrecognized_sms_notification_channel">Ответы модема</string>
+    <string name="unrecognized_sms_notification_channel_description">Уведомления о нераспознанных сообщениях от модема.</string>
+    <string name="unrecognized_sms_notification_title">Нераспознанный ответ модема</string>
 </resources>

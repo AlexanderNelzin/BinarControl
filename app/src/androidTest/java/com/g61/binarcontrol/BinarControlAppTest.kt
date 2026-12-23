@@ -1,11 +1,13 @@
 package com.g61.binarcontrol
 
+import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,39 +18,74 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BinarControlAppTest {
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain
+        .outerRule(object : ExternalResource() {
+            override fun before() {
+                val context = InstrumentationRegistry.getInstrumentation().targetContext
+                context.getSharedPreferences("device_credentials", Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .commit()
+                context.getSharedPreferences("communication_settings", Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .commit()
+            }
+        })
+        .around(composeRule)
 
     @Test
     fun controlScreen_hidesTelemetryUntilServerStateArrives() {
         composeRule.onNodeWithText("Golf 8 • Бинар 5S").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Ошибок нет").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Ошибок нет").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Подключить модем").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Управление звонком").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Старт звонком").assertCountEquals(0)
         composeRule.onNodeWithTag("heater_toggle").performScrollTo().performClick()
 
         composeRule.onAllNodesWithText("РАБОТАЕТ").assertCountEquals(0)
     }
 
     @Test
-    fun voiceCall_addsDtmfInteractionAndButtonsHaveNoServiceCommands() {
+    fun startupParameters_switchToSmsRouteWhenDifferentFromInstalledAndBackToWebSocket() {
+        composeRule.onNodeWithTag("control_list")
+            .performScrollToNode(hasText("Целевая температура"))
+        composeRule.onAllNodesWithText("Время и температура не передаются командами WebSocket.")
+            .assertCountEquals(0)
+        listOf("5 мин", "10 мин", "15 мин", "20 мин", "25 мин", "30 мин").forEach { duration ->
+            composeRule.onNodeWithText(duration).assertExists()
+        }
+        composeRule.onNodeWithText("Помпа").assertExists()
+
+        composeRule.onNodeWithText("65°C").performClick()
+        composeRule.onNodeWithText("Запуск").assertIsDisplayed()
+
+        composeRule.onNodeWithText("75°C").performClick()
+        composeRule.onAllNodesWithText("Запустить").assertCountEquals(0)
+        composeRule.onNodeWithText("Запуск").assertExists()
+        composeRule.onNodeWithTag("heater_toggle").assertIsDisplayed()
+    }
+
+    @Test
+    fun controlScreen_hasStatusButtonWithoutServiceCommands() {
         composeRule.onNodeWithTag("control_list").performScrollToNode(hasText("Обновить статус"))
         composeRule.onNodeWithText("Обновить статус").assertIsDisplayed()
         composeRule.onAllNodesWithText("Статус  *4#").assertCountEquals(0)
         composeRule.onAllNodesWithText("Помпа  *2#").assertCountEquals(0)
-
-        composeRule.onNodeWithTag("control_list").performScrollToNode(hasText("Старт звонком"))
-        composeRule.onNodeWithText("Старт звонком").performClick()
-
-        composeRule.onAllNodesWithText("РАБОТАЕТ").assertCountEquals(0)
-        composeRule.onNodeWithTag("control_list")
-            .performScrollToNode(hasText("[номер скрыт],,1"))
-        composeRule.onAllNodesWithText("Запуск котла").assertCountEquals(1)
-        composeRule.onAllNodesWithText("[номер скрыт],,1").assertCountEquals(1)
-        composeRule.onAllNodesWithText("Звонок · запуск").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Стоп звонком").assertCountEquals(0)
     }
 
     @Test
@@ -69,6 +106,7 @@ class BinarControlAppTest {
         composeRule.onNodeWithTag("remaining_sms_input").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Параметры котла"))
         composeRule.onNodeWithText("Параметры котла").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Считать из котла").assertCountEquals(0)
 
         composeRule.onNodeWithTag("timers_tab").performClick()
         composeRule.onNodeWithText("Автозапуск").assertIsDisplayed()

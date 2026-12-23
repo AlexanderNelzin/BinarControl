@@ -13,6 +13,30 @@ data class SessionValidationResult(
     val refreshedSessionToken: String? = null,
 )
 
+data class BoilerSettings(
+    val workTimeMinutes: Int? = null,
+    val workTimeUnlimited: Boolean = false,
+    val preheaterTemperatureC: Int? = null,
+    val warmupMode: String? = null,
+    val warmupTemperatureC: Int? = null,
+    val warmupCirculationWait: Int? = null,
+    val circulationEngine: Int? = null,
+    val furnaceOn: Int? = null,
+    val furnaceTemperatureC: Int? = null,
+    val airMode: String? = null,
+    val airCirculationWait: Int? = null,
+    val externalStart: Int? = null,
+    val engineStart: Int? = null,
+)
+
+data class SettingsFetchResult(
+    val httpCode: Int,
+    val isSuccess: Boolean,
+    val message: String,
+    val settings: BoilerSettings? = null,
+    val refreshedSessionToken: String? = null,
+)
+
 data class AdversServerMessage(
     val stage: String? = null,
     val temperatureC: Int? = null,
@@ -49,6 +73,15 @@ interface AdversGateway {
     /** Returns true when OkHttp accepted the frame for sending, not when the modem executed it. */
     fun send(command: HeaterCommand): Boolean
 
+    /** Loads the boiler settings over REST; the token never appears in the callback message. */
+    fun requestSettings(
+        deviceId: String,
+        sessionToken: String,
+        callback: (SettingsFetchResult) -> Unit,
+    ) {
+        callback(SettingsFetchResult(0, false, "Получение настроек не поддерживается"))
+    }
+
     fun disconnect()
 }
 
@@ -68,6 +101,14 @@ object UnavailableAdversGateway : AdversGateway {
     override fun requestCurrentState(deviceId: String): Boolean = false
 
     override fun send(command: HeaterCommand): Boolean = false
+
+    override fun requestSettings(
+        deviceId: String,
+        sessionToken: String,
+        callback: (SettingsFetchResult) -> Unit,
+    ) {
+        callback(SettingsFetchResult(0, false, "Сетевой клиент не настроен"))
+    }
 
     override fun disconnect() = Unit
 }

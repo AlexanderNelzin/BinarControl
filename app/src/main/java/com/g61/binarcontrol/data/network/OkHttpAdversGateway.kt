@@ -256,6 +256,125 @@ class OkHttpAdversGateway(
         return socket.send("""{"Response":{"Command":"${command.wireValue}"}}""")
     }
 
+    override fun requestSettings(
+        deviceId: String,
+        sessionToken: String,
+        callback: (SettingsFetchResult) -> Unit,
+    ) {
+        if (deviceId.isBlank() || !deviceId.all(Char::isDigit)) {
+            callback(SettingsFetchResult(0, false, "Проверьте Id модема"))
+            return
+        }
+        if (sessionToken.isBlank()) {
+            callback(SettingsFetchResult(0, false, "Нет session-токена для запроса настроек"))
+            return
+        }
+        requestSettingsInternal(
+            deviceId = deviceId,
+            sessionToken = sessionToken,
+            refreshedSessionToken = null,
+            allowRefresh = true,
+            callback = callback,
+        )
+    }
+
+    private fun requestSettingsInternal(
+        deviceId: String,
+        sessionToken: String,
+        refreshedSessionToken: String?,
+        allowRefresh: Boolean,
+        callback: (SettingsFetchResult) -> Unit,
+    ) {
+        val request = buildRequest {
+            url("${restBaseUrl.trimEnd('/')}/api/settings/")
+            header("Content-Type", "application/json")
+            header("Pairing", sessionToken)
+            get()
+        } ?: run {
+            callback(
+                SettingsFetchResult(
+                    httpCode = 0,
+                    isSuccess = false,
+                    message = "Некорректный адрес сервера",
+                    refreshedSessionToken = refreshedSessionToken,
+                ),
+            )
+            return
+        }
+
+        client.newCall(request).enqueue(object : okhttp3.Callback {
+            override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                callback(
+                    SettingsFetchResult(
+                        httpCode = 0,
+                        isSuccess = false,
+                        message = "Не удалось получить настройки котла",
+                        refreshedSessionToken = refreshedSessionToken,
+                    ),
+                )
+            }
+
+            override fun onResponse(call: okhttp3.Call, response: Response) {
+                response.use {
+                    val code = it.code
+                    if (code == 401 && allowRefresh) {
+                        refreshSession(deviceId) { refreshResult ->
+                            val newToken = refreshResult.sessionToken
+                            if (newToken == null) {
+                                callback(
+                                    SettingsFetchResult(
+                                        httpCode = refreshResult.httpCode,
+                                        isSuccess = false,
+                                        message = refreshResult.message,
+                                    ),
+                                )
+                            } else {
+                                requestSettingsInternal(
+                                    deviceId = deviceId,
+                                    sessionToken = newToken,
+                                    refreshedSessionToken = newToken,
+                                    allowRefresh = false,
+                                    callback = callback,
+                                )
+                            }
+                        }
+                        return
+                    }
+                    if (code == 200) {
+                        val body = runCatching { it.body.string() }.getOrDefault("")
+                        val settings = BoilerSettingsParser.parse(body)
+                        callback(
+                            SettingsFetchResult(
+                                httpCode = code,
+                                isSuccess = settings != null,
+                                message = if (settings != null) {
+                                    "Настройки котла получены"
+                                } else {
+                                    "Ответ сервера не содержит известных параметров котла"
+                                },
+                                settings = settings,
+                                refreshedSessionToken = refreshedSessionToken,
+                            ),
+                        )
+                    } else {
+                        callback(
+                            SettingsFetchResult(
+                                httpCode = code,
+                                isSuccess = false,
+                                message = when (code) {
+                                    401 -> "Токен отклонён сервером (HTTP 401)"
+                                    409 -> "Устройство не найдено сервером (HTTP 409)"
+                                    else -> "Сервер вернул HTTP $code при запросе настроек"
+                                },
+                                refreshedSessionToken = refreshedSessionToken,
+                            ),
+                        )
+                    }
+                }
+            }
+        })
+    }
+
     override fun disconnect() {
         val oldSocket = webSocket
         webSocket = null

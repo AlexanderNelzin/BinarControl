@@ -1,5 +1,11 @@
 package com.g61.binarcontrol.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,12 +39,16 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -46,7 +56,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.g61.binarcontrol.data.SharedPreferencesCommunicationSettingsStore
 import com.g61.binarcontrol.data.SharedPreferencesDeviceCredentialsStore
 import com.g61.binarcontrol.data.logging.FileDiagnosticLogStore
+import com.g61.binarcontrol.data.notification.AndroidUnrecognizedSmsNotifier
 import com.g61.binarcontrol.data.network.OkHttpAdversGateway
+import com.g61.binarcontrol.data.sms.AndroidSmsTransport
+import com.g61.binarcontrol.data.timer.AndroidRecirculationForegroundServiceController
 import com.g61.binarcontrol.ui.screens.control.ControlActions
 import com.g61.binarcontrol.ui.screens.control.ControlScreen
 import com.g61.binarcontrol.ui.screens.settings.SettingsActions
@@ -67,13 +80,60 @@ import com.g61.binarcontrol.ui.theme.TextSecondary
 @Composable
 fun BinarControlApp(viewModel: BinarControlViewModel = persistentViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var handledSmsPermissionRequest by remember { mutableLongStateOf(0L) }
+    val smsPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.SEND_SMS] == true &&
+            permissions[Manifest.permission.RECEIVE_SMS] == true
+        viewModel.onSmsPermissionResult(granted)
+    }
+    val recirculationNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        viewModel.startRecirculation()
+    }
+    val startRecirculation = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            recirculationNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.startRecirculation()
+        }
+    }
 
     LaunchedEffect(state.demoMessage) {
         state.demoMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
             viewModel.consumeDemoMessage()
         }
+    }
+
+    LaunchedEffect(state.smsPermissionRequestId) {
+        val requestId = state.smsPermissionRequestId
+        if (requestId > 0L && requestId != handledSmsPermissionRequest) {
+            handledSmsPermissionRequest = requestId
+            smsPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.SEND_SMS,
+                    Manifest.permission.RECEIVE_SMS,
+                    Manifest.permission.READ_PHONE_STATE,
+                ),
+            )
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onAppResumed()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.onAppStopped()
     }
 
     BinarControlTheme {
@@ -119,9 +179,7 @@ fun BinarControlApp(viewModel: BinarControlViewModel = persistentViewModel()) {
                         onHeaterToggle = viewModel::toggleHeater,
                         onStatus = viewModel::requestStatus,
                         onSmsStatus = viewModel::requestStatusBySms,
-                        onRecirculation = viewModel::startRecirculation,
-                        onCallStart = viewModel::startHeaterByCall,
-                        onCallStop = viewModel::stopHeaterByCall,
+                        onRecirculation = startRecirculation,
                     ),
                     modifier = Modifier.padding(innerPadding),
                     showRecirculationButton = state.settings.showRecirculationButton,
@@ -141,7 +199,6 @@ fun BinarControlApp(viewModel: BinarControlViewModel = persistentViewModel()) {
                         onBoilerTemperatureChanged = viewModel::updateBoilerTargetTemperature,
                         onReheaterModeSelected = viewModel::selectReheaterMode,
                         onReheaterThresholdChanged = viewModel::updateReheaterThreshold,
-                        onReadBoiler = viewModel::readBoilerSettings,
                         onWriteBoiler = viewModel::writeBoilerSettings,
                         onCheckConnection = viewModel::connectToDevice,
                     ),
@@ -174,6 +231,9 @@ private fun persistentViewModel(): BinarControlViewModel {
                     communicationStore = SharedPreferencesCommunicationSettingsStore(context),
                     adversGateway = OkHttpAdversGateway(),
                     diagnosticLogStore = FileDiagnosticLogStore.inAppPrivateStorage(context),
+                    smsTransport = AndroidSmsTransport(context),
+                    recirculationServiceController = AndroidRecirculationForegroundServiceController(context),
+                    unrecognizedSmsNotifier = AndroidUnrecognizedSmsNotifier(context),
                 )
             }
         },

@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.NetworkCheck
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Tag
@@ -85,7 +84,6 @@ data class SettingsActions(
     val onBoilerTemperatureChanged: (Int) -> Unit = {},
     val onReheaterModeSelected: (ReheaterMode) -> Unit = {},
     val onReheaterThresholdChanged: (Int) -> Unit = {},
-    val onReadBoiler: () -> Unit = {},
     val onWriteBoiler: () -> Unit = {},
     val onCheckConnection: () -> Unit = {},
 )
@@ -137,7 +135,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                text = "HTTP/WS работают после подключения. SMS, звонки, настройки котла и расписание пока в демо-режиме.",
+                text = "HTTP/WS и SMS работают после подключения и выдачи разрешений. Звонки и расписание пока в демо-режиме.",
                 style = MaterialTheme.typography.labelMedium,
                 color = TextMuted,
                 modifier = Modifier.padding(horizontal = 12.dp),
@@ -256,9 +254,9 @@ private fun CommunicationSettingsCard(state: SettingsUiState, actions: SettingsA
         SettingSwitchRow(
             title = "Экономия SMS",
             subtitle = if (state.smsEconomyEnabled) {
-                "Без ответных SMS и автоматического запроса статуса. Обновление — только вручную."
+                "Автоматический опрос пока не выполняется. Входящие SMS от модема учитываются."
             } else {
-                "Ответные SMS разрешены. Период автоматического обновления будет выбран позже."
+                "Автоматический опрос пока не выполняется. Ответы модема учитываются при поступлении."
             },
             checked = state.smsEconomyEnabled,
             onCheckedChange = actions.onSmsEconomyChanged,
@@ -344,7 +342,7 @@ private fun CommunicationSettingsCard(state: SettingsUiState, actions: SettingsA
                 colors = settingsFieldColors(),
             )
             Text(
-                text = "Демо: пакет и день сброса сохраняются, автоматический расчёт и сброс не выполняются.",
+                text = "Пакет и день сброса сохраняются; автоматический расчёт и сброс пока не выполняются.",
                 style = MaterialTheme.typography.labelMedium,
                 color = TextMuted,
                 modifier = Modifier.padding(top = 10.dp),
@@ -401,31 +399,15 @@ private fun SettingSwitchRow(
 @Composable
 private fun BoilerSettingsCard(state: SettingsUiState, actions: SettingsActions) {
     BinarCard {
-        SectionHeading(title = "Параметры котла", trailing = "Демо")
-        OutlinedButton(
-            onClick = actions.onReadBoiler,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .height(56.dp),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, CardBorder),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-        ) {
-            Icon(Icons.Rounded.Refresh, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Считать из котла", style = MaterialTheme.typography.labelLarge)
+        SectionHeading(title = "Параметры котла", trailing = "Из модема")
+        Column(modifier = Modifier.padding(top = 16.dp)) {
+            TemperatureSlider(
+                title = "Целевая температура Тж",
+                value = state.boilerTargetTemperature,
+                valueRange = 20f..95f,
+                onValueChange = actions.onBoilerTemperatureChanged,
+            )
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 20.dp),
-            color = CardBorder,
-        )
-        TemperatureSlider(
-            title = "Целевая температура Тж",
-            value = state.boilerTargetTemperature,
-            valueRange = 65f..85f,
-            onValueChange = actions.onBoilerTemperatureChanged,
-        )
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 20.dp),
             color = CardBorder,
@@ -456,7 +438,7 @@ private fun BoilerSettingsCard(state: SettingsUiState, actions: SettingsActions)
             TemperatureSlider(
                 title = "Порог догрева",
                 value = state.reheaterThreshold,
-                valueRange = 70f..85f,
+                valueRange = 70f..95f,
                 onValueChange = actions.onReheaterThresholdChanged,
                 enabled = state.reheaterMode != ReheaterMode.OFF,
             )
@@ -483,7 +465,7 @@ private fun BoilerSettingsCard(state: SettingsUiState, actions: SettingsActions)
         )
         SettingSwitchRow(
             title = "Кнопка рециркуляции",
-            subtitle = "Показывать слева от кнопки нагрева",
+            subtitle = "Разрешить запуск рециркуляции с главного экрана",
             checked = state.showRecirculationButton,
             onCheckedChange = actions.onShowRecirculationChanged,
             modifier = Modifier.testTag("recirculation_setting"),

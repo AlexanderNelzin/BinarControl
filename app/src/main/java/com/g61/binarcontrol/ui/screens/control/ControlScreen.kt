@@ -20,15 +20,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,7 +68,7 @@ import com.g61.binarcontrol.ui.theme.TextSecondary
 import com.g61.binarcontrol.ui.theme.WarningYellow
 import java.util.Locale
 
-private val durations = listOf(20, 25, 30)
+private val durations = listOf(5, 10, 15, 20, 25, 30)
 private val temperatures = listOf(65, 75, 85)
 
 data class ControlActions(
@@ -77,11 +76,8 @@ data class ControlActions(
     val onTemperatureSelected: (Int) -> Unit = {},
     val onHeaterToggle: () -> Unit = {},
     val onStatus: () -> Unit = {},
-    val onConnect: () -> Unit = {},
     val onSmsStatus: () -> Unit = {},
     val onRecirculation: () -> Unit = {},
-    val onCallStart: () -> Unit = {},
-    val onCallStop: () -> Unit = {},
 )
 
 @Composable
@@ -91,6 +87,9 @@ fun ControlScreen(
     modifier: Modifier = Modifier,
     showRecirculationButton: Boolean = true,
 ) {
+    val durationOptions = (durations + state.selectedDuration).distinct().sorted()
+    val temperatureOptions = (temperatures + state.selectedTemperature).distinct().sorted()
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -104,31 +103,33 @@ fun ControlScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            HeroStatusCard(state = state, onConnect = actions.onConnect)
+            HeroStatusCard(state = state)
         }
         item {
             BinarCard {
-                SectionHeading(title = "Параметры запуска", trailing = "SMS · демо")
-                Text(
-                    text = "Время и температура не передаются командами WebSocket.",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                SectionHeading(title = "Параметры запуска")
                 Text(
                     text = "Время работы",
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary,
-                    modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    durations.forEach { duration ->
-                        PresetChip(
-                            label = "$duration мин",
-                            selected = state.selectedDuration == duration,
-                            onClick = { actions.onDurationSelected(duration) },
-                            modifier = Modifier.weight(1f),
-                        )
+                durationOptions.chunked(3).forEachIndexed { rowIndex, rowDurations ->
+                    if (rowIndex > 0) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowDurations.forEach { duration ->
+                            PresetChip(
+                                label = "$duration мин",
+                                selected = state.selectedDuration == duration,
+                                onClick = { actions.onDurationSelected(duration) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        repeat(3 - rowDurations.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
                 Text(
@@ -138,7 +139,7 @@ fun ControlScreen(
                     modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    temperatures.forEach { temperature ->
+                    temperatureOptions.forEach { temperature ->
                         PresetChip(
                             label = "$temperature°C",
                             selected = state.selectedTemperature == temperature,
@@ -172,7 +173,9 @@ fun ControlScreen(
                     if (showRecirculationButton) {
                         Button(
                             onClick = actions.onRecirculation,
-                            enabled = state.canControl && !state.isCommandPending && !state.isConnecting,
+                            enabled = state.canControl &&
+                                !state.isCommandPending &&
+                                !state.isConnecting,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(56.dp)
@@ -191,14 +194,21 @@ fun ControlScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Рециркуляция",
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                                text = state.recirculationRemainingSeconds
+                                    ?.let { "Помпа ${formatRemainingTime(it)}" }
+                                    ?: "Помпа",
+                                style = MaterialTheme.typography.titleMedium,
                             )
                         }
                     }
                     Button(
                         onClick = actions.onHeaterToggle,
-                        enabled = state.canControl && !state.isCommandPending && !state.isConnecting,
+                        enabled = !state.isCommandPending && !state.isConnecting &&
+                            if (state.isHeaterRunning) {
+                                state.canControl
+                            } else {
+                                state.canControl || state.isStartViaSms
+                            },
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp)
@@ -219,73 +229,13 @@ fun ControlScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                        text = when {
-                            state.isConnecting -> "Подключение…"
-                            state.isCommandPending -> "Ожидание…"
-                            state.isHeaterRunning -> "Остановить"
-                            else -> "Запустить"
-                        },
+                            text = when {
+                                state.isConnecting -> "Подключение…"
+                                state.isCommandPending -> "Ожидание…"
+                                state.isHeaterRunning -> "Стоп"
+                                else -> "Запуск"
+                            },
                             style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
-            }
-        }
-        item {
-            BinarCard {
-                SectionHeading(
-                    title = "Управление звонком",
-                    trailing = if (state.communicationChannel == CommunicationChannel.CALL) {
-                        "Активный резерв"
-                    } else {
-                        "DTMF"
-                    },
-                )
-                Row(
-                    modifier = Modifier.padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Button(
-                        onClick = actions.onCallStart,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = HeatingOrangeSoft,
-                            contentColor = HeatingOrange,
-                        ),
-                        border = BorderStroke(1.dp, HeatingOrange.copy(alpha = 0.35f)),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Call,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Старт звонком",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = actions.onCallStop,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, CardBorder),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CallEnd,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Стоп звонком",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
                         )
                     }
                 }
@@ -316,10 +266,14 @@ fun ControlScreen(
     }
 }
 
+private fun formatRemainingTime(totalSeconds: Long): String {
+    val seconds = totalSeconds.coerceAtLeast(0L)
+    return "%02d:%02d".format(seconds / 60L, seconds % 60L)
+}
+
 @Composable
 private fun HeroStatusCard(
     state: ControlUiState,
-    onConnect: () -> Unit,
 ) {
     BinarCard {
         Row(
@@ -343,33 +297,76 @@ private fun HeroStatusCard(
                     color = TextSecondary,
                 )
             }
-            Surface(
-                shape = CircleShape,
-                color = when {
-                    !state.isConnected -> ErrorRedSoft
-                    state.isHeaterRunning -> HeatingOrangeSoft
-                    else -> BatteryGreenSoft
-                },
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = when {
-                        state.isConnecting -> "ПОДКЛЮЧЕНИЕ"
-                        !state.isConnected -> "ОФЛАЙН"
-                        !state.hasLiveState -> "НЕТ ДАННЫХ"
-                        state.isHeaterRunning -> "РАБОТАЕТ"
-                        else -> "ГОТОВ"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
+                if (state.error != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = ErrorRedSoft,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Warning,
+                                contentDescription = null,
+                                tint = ErrorRed,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Внимание!",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = ErrorRed,
+                            )
+                        }
+                    }
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = "Ошибок нет",
+                        tint = if (state.hasLiveState || state.isConnected) {
+                            BatteryGreen
+                        } else {
+                            TextSecondary
+                        },
+                        modifier = Modifier
+                            .size(20.dp)
+                            .testTag("modem_health_ok"),
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
                     color = when {
-                        state.isConnecting -> PumpBlue
-                        !state.isConnected -> ErrorRed
-                        !state.hasLiveState -> TextSecondary
-                        state.isHeaterRunning -> HeatingOrange
-                        else -> BatteryGreen
+                        !state.isConnected -> ErrorRedSoft
+                        state.isHeaterRunning -> HeatingOrangeSoft
+                        else -> BatteryGreenSoft
                     },
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                )
+                ) {
+                    Text(
+                        text = when {
+                            state.isConnecting -> "ПОДКЛЮЧЕНИЕ"
+                            !state.isConnected -> "ОФЛАЙН"
+                            !state.hasLiveState -> "НЕТ ДАННЫХ"
+                            state.isHeaterRunning -> "РАБОТАЕТ"
+                            else -> "ГОТОВ"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = when {
+                            state.isConnecting -> PumpBlue
+                            !state.isConnected -> ErrorRed
+                            !state.hasLiveState -> TextSecondary
+                            state.isHeaterRunning -> HeatingOrange
+                            else -> BatteryGreen
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
         Row(
@@ -466,72 +463,31 @@ private fun HeroStatusCard(
             label = "Обновлено",
             value = state.lastUpdate,
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-                color = when {
-                    state.error != null -> ErrorRedSoft
-                    state.hasLiveState -> BatteryGreenSoft
-                    else -> CardBorder
-                },
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = if (state.error != null) {
-                        Icons.Rounded.Error
-                    } else if (state.hasLiveState) {
-                        Icons.Rounded.CheckCircle
-                    } else {
-                        Icons.Rounded.LinkOff
-                    },
-                    contentDescription = null,
-                    tint = when {
-                        state.error != null -> ErrorRed
-                        state.hasLiveState -> BatteryGreen
-                        else -> TextSecondary
-                    },
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = state.error ?: when {
-                        state.isConnecting -> "Проверка токена и подключение"
-                        !state.isConnected -> "Подключите модем для получения состояния"
-                        !state.hasLiveState -> "Ожидается состояние от модема"
-                        else -> "Ошибок нет"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = when {
-                        state.error != null -> ErrorRed
-                        state.hasLiveState -> BatteryGreen
-                        else -> TextSecondary
-                    },
-                )
-            }
-        }
-        if (!state.isConnected) {
-            OutlinedButton(
-                onClick = onConnect,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .testTag("connect_device_button"),
+        if (state.error != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Surface(
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, PumpBlue.copy(alpha = 0.4f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = PumpBlue),
+                color = ErrorRedSoft,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Wifi,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Подключить модем", style = MaterialTheme.typography.labelLarge)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Warning,
+                        contentDescription = null,
+                        tint = ErrorRed,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = state.error,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ErrorRed,
+                    )
+                }
             }
         }
     }
